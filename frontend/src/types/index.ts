@@ -1,5 +1,6 @@
 export type Role = 'admin' | 'manager' | 'developer'
 export type BuiltInRole = Exclude<Role, 'admin'>
+export type AccountStatus = 'active' | 'suspended'
 export type ProjectStatus = 'planning' | 'active' | 'completed' | 'on_hold'
 export type TaskStatus = 'todo' | 'in_progress' | 'review' | 'completed'
 export type Priority = 'low' | 'medium' | 'high' | 'urgent'
@@ -42,6 +43,7 @@ export interface Profile {
   custom_role_id: string | null
   custom_role?: Pick<CustomRole, 'id' | 'name' | 'description' | 'permissions'>
   role_permissions?: CustomPermission[]
+  status?: AccountStatus
   avatar_url: string | null
   created_at: string
 }
@@ -77,6 +79,18 @@ export interface Task {
   assignee?: Pick<Profile, 'id' | 'full_name'>
   assigned_role?: Pick<CustomRole, 'id' | 'name'>
   claimant?: Pick<Profile, 'id' | 'full_name'>
+  subtasks?: TaskSubtask[]
+}
+
+export interface TaskSubtask {
+  id: string
+  task_id: string
+  title: string
+  is_completed: boolean
+  position: number
+  created_by: string | null
+  created_at: string
+  updated_at: string
 }
 
 export const roleLabels: Record<Role, string> = {

@@ -20,5 +20,6 @@ Disallow: /workload
 Disallow: /profile
 Disallow: /users
 Disallow: /roles
+Disallow: /audit-logs
 
 Sitemap: https://rolesphere-jet.vercel.app/sitemap.xml

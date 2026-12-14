@@ -18,6 +18,7 @@ import {
   PanelLeftOpen,
   Plus,
   Search,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   SquarePen,
@@ -60,6 +61,7 @@ const ROUTE_LABELS: Record<string, string> = {
   '/workload': 'Team workload',
   '/users': 'Team members',
   '/roles': 'Roles & permissions',
+  '/audit-logs': 'Audit logs',
   '/profile': 'Profile & settings',
 }
 
@@ -131,6 +133,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
     () => [
       ...(normalizedRole === 'admin' ? [{ to: '/users', label: 'Team members', icon: Users }] : []),
       ...(normalizedRole === 'admin' ? [{ to: '/roles', label: 'Roles & permissions', icon: ShieldCheck }] : []),
+      ...(normalizedRole === 'admin' ? [{ to: '/audit-logs', label: 'Audit logs', icon: ShieldAlert }] : []),
     ],
     [normalizedRole],
   )

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { ShieldAlert } from 'lucide-react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Button, ErrorBanner, Loading } from './components/ui'
 import { useAuth } from './contexts/useAuth'
@@ -21,6 +22,7 @@ const AiAssistantPage = lazy(() => import('./pages/AiAssistantPage').then((modul
 const ChatPage = lazy(() => import('./pages/ChatPage').then((module) => ({ default: module.ChatPage })))
 const UsersPage = lazy(() => import('./pages/UsersPage').then((module) => ({ default: module.UsersPage })))
 const RolesPage = lazy(() => import('./pages/RolesPage').then((module) => ({ default: module.RolesPage })))
+const AuditLogsPage = lazy(() => import('./pages/AuditLogsPage').then((module) => ({ default: module.AuditLogsPage })))
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((module) => ({ default: module.ProfilePage })))
 const SecurityPolicyPage = lazy(() => import('./pages/PolicyPages').then((module) => ({ default: module.SecurityPolicyPage })))
 const AiPolicyPage = lazy(() => import('./pages/PolicyPages').then((module) => ({ default: module.AiPolicyPage })))
@@ -113,6 +115,11 @@ const ROUTE_SEO_MAP: Record<string, RouteSeoEntry> = {
   '/roles': {
     title: 'Roles & Permissions — RoleSphere',
     description: 'Configure granular RBAC roles, permissions, and AI guardrail policies in RoleSphere.',
+    robots: 'noindex, nofollow',
+  },
+  '/audit-logs': {
+    title: 'Audit Logs — RoleSphere',
+    description: 'Inspect and export immutable RBAC role transitions and AI guardrail audit logs in RoleSphere.',
     robots: 'noindex, nofollow',
   },
   '/security': {
@@ -220,11 +227,33 @@ function RouteSeo() {
   return null
 }
 
+function SuspendedAccountView({ email, onSignOut }: { email: string; onSignOut: () => Promise<void> }) {
+  return (
+    <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-4 p-6">
+      <div className="rounded-2xl border border-rose-200 bg-white p-6 shadow-sm dark:border-rose-900/60 dark:bg-[#0A0A0D]">
+        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300">
+          <ShieldAlert aria-hidden="true" size={20} />
+        </span>
+        <h1 className="mt-4 text-xl font-bold tracking-tight text-slate-900 dark:text-white">Account suspended</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">
+          Workspace access for <strong>{email}</strong> has been suspended by an administrator. Contact your workspace administrator to restore your access.
+        </p>
+        <div className="mt-5">
+          <Button variant="secondary" onClick={() => void onSignOut()}>
+            Sign out
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Protected({ children, adminOnly = false, permissions = [] }: { children: React.ReactNode; adminOnly?: boolean; permissions?: CustomPermission[] }) {
   const { user, profile, loading, signOut } = useAuth()
   if (loading) return <Loading />
   if (!user) return <Navigate to="/login" replace />
   if (!profile) return <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-4 p-6"><ErrorBanner message="Your account is signed in, but its RoleSphere profile could not be loaded. Confirm the database migration is installed, then contact your administrator." /><Button variant="secondary" onClick={signOut}>Sign out</Button></div>
+  if (profile.status === 'suspended') return <SuspendedAccountView email={profile.email} onSignOut={signOut} />
   if (adminOnly && normalizeRole(profile.role) !== 'admin') return <Navigate to="/" replace />
   if (permissions.some((permission) => !hasPermission(profile, permission))) return <Navigate to="/" replace />
   return children
@@ -246,7 +275,7 @@ function hasStoredAuthSession() {
 }
 
 function HomeRoute() {
-  const { user, profile, loading } = useAuth()
+  const { user, profile, loading, signOut } = useAuth()
   const [recoveryError] = useState(() => parseAuthRecoveryUrlError())
 
   useEffect(() => {
@@ -263,6 +292,7 @@ function HomeRoute() {
   }
   if (!user) return <HomePage />
   if (!profile) return <Protected><AppLayout><DashboardPage /></AppLayout></Protected>
+  if (profile.status === 'suspended') return <SuspendedAccountView email={profile.email} onSignOut={signOut} />
   return <AppLayout><DashboardPage /></AppLayout>
 }
 
@@ -293,6 +323,7 @@ function App() {
           <Route path="profile" element={<ProfilePage />} />
           <Route path="users" element={<Protected adminOnly><UsersPage /></Protected>} />
           <Route path="roles" element={<Protected adminOnly><RolesPage /></Protected>} />
+          <Route path="audit-logs" element={<Protected adminOnly><AuditLogsPage /></Protected>} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import {
+  ArrowRight,
   Check,
   Clock3,
   LoaderCircle,
@@ -14,7 +15,7 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Button, EmptyState, ErrorBanner, Field, inputClass, Loading, Modal } from '../components/ui'
 import { useAuth } from '../contexts/useAuth'
 import { customPermissionGroups, getRoleName, normalizeRole } from '../lib/permissions'
@@ -23,6 +24,7 @@ import {
   formatAuditRelativeTime,
   logSecurityAuditEvent,
   readSecurityAuditEvents,
+  subscribeRemoteAuditEvents,
   subscribeSecurityAuditEvents,
   type AuditCategory,
   type SecurityAuditEvent,
@@ -276,9 +278,14 @@ export function RolesPage() {
       setNowMs(Date.now())
     }
     const unsubscribe = subscribeSecurityAuditEvents(syncAuditFromStorage)
+    const unsubscribeRemote = subscribeRemoteAuditEvents((entry) => {
+      setRemoteAuditLogs((prev) => [entry, ...prev.filter((item) => item.id !== entry.id)])
+      setNowMs(Date.now())
+    })
     const interval = window.setInterval(() => setNowMs(Date.now()), 30_000)
     return () => {
       unsubscribe()
+      unsubscribeRemote()
       window.clearInterval(interval)
     }
   }, [])
@@ -934,11 +941,18 @@ export function RolesPage() {
             </p>
           </div>
 
-          <div
-            role="tablist"
-            aria-label="Filter security audit events"
-            className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50 p-1 dark:border-white/[0.08] dark:bg-[#0E0E12]"
-          >
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to="/audit-logs"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 dark:border-white/[0.1] dark:bg-[#0E0E12] dark:text-slate-200 dark:hover:bg-white/[0.06]"
+            >
+              Full Audit &amp; CSV <ArrowRight aria-hidden="true" size={13} />
+            </Link>
+            <div
+              role="tablist"
+              aria-label="Filter security audit events"
+              className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50 p-1 dark:border-white/[0.08] dark:bg-[#0E0E12]"
+            >
             {(
               [
                 { id: 'all', label: 'All Events' },
@@ -964,6 +978,7 @@ export function RolesPage() {
                 </button>
               )
             })}
+            </div>
           </div>
         </div>
 

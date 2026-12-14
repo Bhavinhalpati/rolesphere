@@ -28,6 +28,7 @@ import { getRoleName, hasPermission, normalizeRole } from '../lib/permissions'
 import {
   fetchSupabaseAuditEvents,
   readSecurityAuditEvents,
+  subscribeRemoteAuditEvents,
   subscribeSecurityAuditEvents,
   type SecurityAuditEvent,
 } from '../lib/securityAudit'
@@ -279,6 +280,10 @@ export function DashboardPage() {
       setAuditEvents((prev) => mergeAuditEvents(local, prev))
     }
     const unsubscribe = subscribeSecurityAuditEvents(syncAudit)
+    const unsubscribeRemote = subscribeRemoteAuditEvents((entry) => {
+      if (!active) return
+      setAuditEvents((prev) => mergeAuditEvents([entry], prev))
+    })
     void fetchSupabaseAuditEvents().then((remote) => {
       if (!active || remote.length === 0) return
       setAuditEvents((prev) => mergeAuditEvents(readSecurityAuditEvents(), mergeAuditEvents(prev, remote)))
@@ -286,6 +291,7 @@ export function DashboardPage() {
     return () => {
       active = false
       unsubscribe()
+      unsubscribeRemote()
     }
   }, [])
 

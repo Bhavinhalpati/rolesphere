@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { getRoleName, hasPermission, normalizeRole } from '../lib/permissions'
-import { readSecurityAuditEvents, type SecurityAuditEvent } from '../lib/securityAudit'
+import { fetchSupabaseAuditEvents, readSecurityAuditEvents, type SecurityAuditEvent } from '../lib/securityAudit'
 import { supabase } from '../lib/supabase'
 import { listChatCandidates, type ChatCandidate } from '../services/chatService'
 import type { Profile, ProjectStatus, TaskStatus } from '../types'
@@ -150,13 +150,13 @@ function QuickJumpPaletteModal({
   const [members, setMembers] = useState<(ChatCandidate & { email?: string })[]>([])
   const [projects, setProjects] = useState<QuickJumpProject[]>([])
   const [tasks, setTasks] = useState<QuickJumpTask[]>([])
-  const [auditLogs] = useState<SecurityAuditEvent[]>(() => (isAdmin ? readSecurityAuditEvents().slice(0, 25) : []))
+  const [auditLogs, setAuditLogs] = useState<SecurityAuditEvent[]>(() => (isAdmin ? readSecurityAuditEvents().slice(0, 25) : []))
 
   const allPages = useMemo<QuickJumpPageItem[]>(() => {
     const items = [...pageItems]
-    if (isAdmin && !items.some((item) => item.to.includes('tab=audit'))) {
+    if (isAdmin && !items.some((item) => item.to === '/audit-logs')) {
       items.push({
-        to: '/roles?tab=audit',
+        to: '/audit-logs',
         label: 'Audit Logs',
         category: 'Administration',
         icon: ShieldAlert,
@@ -171,7 +171,7 @@ function QuickJumpPaletteModal({
     let active = true
 
     const loadIndex = async () => {
-      const [candidateResult, emailResult, projectResult, taskResult] = await Promise.all([
+      const [candidateResult, emailResult, projectResult, taskResult, remoteAuditResult] = await Promise.all([
         listChatCandidates().catch(() => [] as ChatCandidate[]),
         canViewTeamEmails
           ? supabase.from('profiles').select('id, email').limit(100)
@@ -192,6 +192,7 @@ function QuickJumpPaletteModal({
               .order('updated_at', { ascending: false })
               .limit(80)
           : Promise.resolve({ data: [], error: null }),
+        isAdmin ? fetchSupabaseAuditEvents().catch(() => [] as SecurityAuditEvent[]) : Promise.resolve([] as SecurityAuditEvent[]),
       ])
 
       if (!active) return
@@ -210,6 +211,15 @@ function QuickJumpPaletteModal({
       )
       setProjects(!projectResult.error && projectResult.data ? (projectResult.data as QuickJumpProject[]) : [])
       setTasks(!taskResult.error && taskResult.data ? (taskResult.data as QuickJumpTask[]) : [])
+      if (isAdmin && remoteAuditResult.length > 0) {
+        setAuditLogs((prev) => {
+          const byId = new Map<string, SecurityAuditEvent>()
+          for (const entry of [...prev, ...remoteAuditResult]) {
+            if (!byId.has(entry.id)) byId.set(entry.id, entry)
+          }
+          return [...byId.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 25)
+        })
+      }
       setLoadingIndex(false)
     }
 
@@ -217,7 +227,7 @@ function QuickJumpPaletteModal({
     return () => {
       active = false
     }
-  }, [canViewProjects, canViewTasks, canViewTeamEmails, profile?.id])
+  }, [canViewProjects, canViewTasks, canViewTeamEmails, isAdmin, profile?.id])
 
   const trimmedQuery = query.trim()
   const lowerQuery = trimmedQuery.toLowerCase()
@@ -323,7 +333,7 @@ function QuickJumpPaletteModal({
       })
     }
     for (const log of matchedAuditLogs) {
-      entries.push({ id: `audit-${log.id}`, group: 'Activity / Audit Logs', to: `/roles?logId=${encodeURIComponent(log.id)}` })
+      entries.push({ id: `audit-${log.id}`, group: 'Activity / Audit Logs', to: `/audit-logs?logId=${encodeURIComponent(log.id)}` })
     }
     if (trimmedQuery) {
       entries.push({
@@ -648,7 +658,7 @@ function QuickJumpPaletteModal({
                       type="button"
                       data-active={isActive}
                       onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => selectEntry(`/roles?logId=${encodeURIComponent(log.id)}`)}
+                      onClick={() => selectEntry(`/audit-logs?logId=${encodeURIComponent(log.id)}`)}
                       className={rowClass(isActive)}
                     >
                       <span className="flex min-w-0 items-center gap-3">

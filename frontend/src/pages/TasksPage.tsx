@@ -6,6 +6,7 @@ import {
   GripVertical,
   LayoutGrid,
   List,
+  ListChecks,
   MessageCircle,
   Pencil,
   Plus,
@@ -17,7 +18,7 @@ import { Button, EmptyState, ErrorBanner, Field, inputClass, Loading, Modal, Sta
 import { useAuth } from '../contexts/useAuth'
 import { hasPermission, normalizeRole } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
-import type { CustomRole, Priority, Profile, Project, Task, TaskStatus } from '../types'
+import type { CustomRole, Priority, Profile, Project, Task, TaskStatus, TaskSubtask } from '../types'
 
 const columns: { id: TaskStatus; label: string; tone: string }[] = [
   { id: 'todo', label: 'To do', tone: 'bg-slate-400' },
@@ -121,12 +122,15 @@ export function TasksPage() {
   const [selectedMentionIds, setSelectedMentionIds] = useState<string[]>([])
   const [attachments, setAttachments] = useState<{ id: string; file_name: string; file_url: string; created_at: string }[]>([])
   const [newComment, setNewComment] = useState('')
+  const [subtasks, setSubtasks] = useState<TaskSubtask[]>([])
+  const [newSubtaskTitle, setNewSubtaskTitle] = useState('')
+  const [subtaskBusy, setSubtaskBusy] = useState(false)
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null)
   const [dragOverStatus, setDragOverStatus] = useState<TaskStatus | null>(null)
 
   const load = useCallback(async () => {
     try {
-      const [taskResult, projectResult, profileResult, memberResult, roleResult] = await Promise.all([
+      const [taskResult, projectResult, profileResult, memberResult, roleResult, subtaskResult] = await Promise.all([
         supabase
           .from('tasks')
           .select(
@@ -140,10 +144,31 @@ export function TasksPage() {
           .order('full_name'),
         supabase.from('project_members').select('project_id, user_id'),
         supabase.from('custom_roles').select('*').order('name'),
+        supabase.from('task_subtasks').select('*').order('position').order('created_at'),
       ])
-      const loadError = taskResult.error || projectResult.error || profileResult.error || memberResult.error || roleResult.error
+      const subtasksMissing = ['42P01', 'PGRST205'].includes(subtaskResult.error?.code ?? '')
+      const loadError =
+        taskResult.error ||
+        projectResult.error ||
+        profileResult.error ||
+        memberResult.error ||
+        roleResult.error ||
+        (!subtasksMissing ? subtaskResult.error : null)
       if (loadError) setError(loadError.message)
-      setTasks((taskResult.data ?? []) as Task[])
+      const subtasksByTask = new Map<string, TaskSubtask[]>()
+      if (!subtaskResult.error && subtaskResult.data) {
+        for (const item of subtaskResult.data as TaskSubtask[]) {
+          const list = subtasksByTask.get(item.task_id) ?? []
+          list.push(item)
+          subtasksByTask.set(item.task_id, list)
+        }
+      }
+      setTasks(
+        ((taskResult.data ?? []) as Task[]).map((item) => ({
+          ...item,
+          subtasks: subtasksByTask.get(item.id) ?? [],
+        })),
+      )
       setProjects((projectResult.data ?? []) as Project[])
       setPeople((profileResult.data ?? []) as Profile[])
       setTeamMemberships(memberResult.data ?? [])
@@ -259,11 +284,13 @@ export function TasksPage() {
   const showDetails = useCallback(async (task: Task) => {
     setDetailTask(task)
     setNewComment('')
+    setNewSubtaskTitle('')
     setComments([])
     setAttachments([])
+    setSubtasks(task.subtasks ?? [])
     setMentionCandidates([])
     setSelectedMentionIds([])
-    const [commentResult, attachmentResult, mentionResult] = await Promise.all([
+    const [commentResult, attachmentResult, mentionResult, subtaskResult] = await Promise.all([
       supabase
         .from('comments')
         .select('id, comment, created_at, author:profiles!comments_user_id_fkey(full_name), mentions:comment_mentions(mentioned_user_id)')
@@ -271,14 +298,94 @@ export function TasksPage() {
         .order('created_at'),
       supabase.from('attachments').select('id, file_name, file_url, created_at').eq('task_id', task.id).order('created_at', { ascending: false }),
       supabase.rpc('get_task_mention_candidates', { target_task: task.id }),
+      supabase.from('task_subtasks').select('*').eq('task_id', task.id).order('position').order('created_at'),
     ])
-    if (commentResult.error || attachmentResult.error || mentionResult.error) {
-      setError(commentResult.error?.message ?? attachmentResult.error?.message ?? mentionResult.error?.message ?? 'Unable to load task details.')
+    const subtasksMissing = ['42P01', 'PGRST205'].includes(subtaskResult.error?.code ?? '')
+    if (commentResult.error || attachmentResult.error || mentionResult.error || (!subtasksMissing && subtaskResult.error)) {
+      setError(
+        commentResult.error?.message ??
+          attachmentResult.error?.message ??
+          mentionResult.error?.message ??
+          subtaskResult.error?.message ??
+          'Unable to load task details.',
+      )
     }
     setComments((commentResult.data ?? []) as TaskComment[])
     setAttachments((attachmentResult.data ?? []) as { id: string; file_name: string; file_url: string; created_at: string }[])
     setMentionCandidates((mentionResult.data ?? []) as MentionCandidate[])
-  }, [setAttachments, setComments, setDetailTask, setError, setMentionCandidates, setNewComment, setSelectedMentionIds])
+    if (!subtaskResult.error && subtaskResult.data) {
+      setSubtasks(subtaskResult.data as TaskSubtask[])
+    }
+  }, [setAttachments, setComments, setDetailTask, setError, setMentionCandidates, setNewComment, setNewSubtaskTitle, setSelectedMentionIds, setSubtasks])
+
+  const syncTaskSubtasksState = (targetTaskId: string, nextSubtasks: TaskSubtask[]) => {
+    setSubtasks(nextSubtasks)
+    setTasks((current) =>
+      current.map((item) => (item.id === targetTaskId ? { ...item, subtasks: nextSubtasks } : item)),
+    )
+  }
+
+  const addSubtask = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!detailTask) return
+    const trimmed = newSubtaskTitle.trim()
+    if (!trimmed) return
+    setSubtaskBusy(true)
+    setError('')
+    const { data, error: insertError } = await supabase
+      .from('task_subtasks')
+      .insert({
+        task_id: detailTask.id,
+        title: trimmed,
+        position: subtasks.length,
+        created_by: profile?.id,
+      })
+      .select('*')
+      .single()
+    if (insertError) {
+      if (['42P01', 'PGRST205'].includes(insertError.code ?? '')) {
+        setError('Run migration 20261214030000_task_subtasks.sql in Supabase first to save subtasks.')
+      } else {
+        setError(insertError.message)
+      }
+    } else if (data) {
+      setNewSubtaskTitle('')
+      syncTaskSubtasksState(detailTask.id, [...subtasks, data as TaskSubtask])
+    }
+    setSubtaskBusy(false)
+  }
+
+  const toggleSubtask = async (subtask: TaskSubtask) => {
+    if (!detailTask) return
+    const nextCompleted = !subtask.is_completed
+    const previous = subtasks
+    syncTaskSubtasksState(
+      detailTask.id,
+      subtasks.map((item) => (item.id === subtask.id ? { ...item, is_completed: nextCompleted } : item)),
+    )
+    const { error: updateError } = await supabase
+      .from('task_subtasks')
+      .update({ is_completed: nextCompleted })
+      .eq('id', subtask.id)
+    if (updateError) {
+      syncTaskSubtasksState(detailTask.id, previous)
+      setError(updateError.message)
+    }
+  }
+
+  const deleteSubtask = async (subtask: TaskSubtask) => {
+    if (!detailTask) return
+    const previous = subtasks
+    syncTaskSubtasksState(
+      detailTask.id,
+      subtasks.filter((item) => item.id !== subtask.id),
+    )
+    const { error: deleteError } = await supabase.from('task_subtasks').delete().eq('id', subtask.id)
+    if (deleteError) {
+      syncTaskSubtasksState(detailTask.id, previous)
+      setError(deleteError.message)
+    }
+  }
 
   const taskId = searchParams.get('taskId') ?? searchParams.get('task')
   useEffect(() => {
@@ -717,12 +824,23 @@ export function TasksPage() {
 
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                           <TaskPriorityBadge priority={task.priority} />
-                          {task.due_date && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                              <CalendarDays aria-hidden="true" size={12} className="text-slate-400" />
-                              {formatDueDate(task.due_date)}
-                            </span>
-                          )}
+                          <div className="flex items-center gap-2">
+                            {Boolean(task.subtasks?.length) && (
+                              <span
+                                title="Checklist progress"
+                                className="inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-slate-50 px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums text-slate-600 dark:border-white/[0.08] dark:bg-[#0E0E12] dark:text-slate-300"
+                              >
+                                <ListChecks aria-hidden="true" size={11} className="text-indigo-500" />
+                                {task.subtasks?.filter((item) => item.is_completed).length}/{task.subtasks?.length}
+                              </span>
+                            )}
+                            {task.due_date && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                <CalendarDays aria-hidden="true" size={12} className="text-slate-400" />
+                                {formatDueDate(task.due_date)}
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-white/[0.08]">
@@ -822,13 +940,21 @@ export function TasksPage() {
                       }`}
                     >
                       <td className="px-5 py-3.5">
-                        <button
-                          type="button"
-                          onClick={() => showDetails(task)}
-                          className="text-left text-sm font-semibold text-slate-900 dark:text-white hover:text-indigo-600 dark:text-white"
-                        >
-                          {task.title}
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => showDetails(task)}
+                            className="text-left text-sm font-semibold text-slate-900 dark:text-white hover:text-indigo-600 dark:text-white"
+                          >
+                            {task.title}
+                          </button>
+                          {Boolean(task.subtasks?.length) && (
+                            <span className="inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-slate-50 px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums text-slate-600 dark:border-white/[0.08] dark:bg-[#0E0E12] dark:text-slate-300">
+                              <ListChecks aria-hidden="true" size={11} className="text-indigo-500" />
+                              {task.subtasks?.filter((item) => item.is_completed).length}/{task.subtasks?.length}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3.5">
                         <span className="inline-flex rounded-md border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600 dark:border-white/[0.08] dark:bg-[#0E0E12] dark:text-slate-300">
@@ -1072,6 +1198,101 @@ export function TasksPage() {
           <p className="mb-5 whitespace-pre-wrap text-sm leading-6 text-muted">
             {detailTask.description || 'No description provided.'}
           </p>
+
+          {/* Subtasks / Checklist */}
+          <section className="mb-6 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-white/[0.08] dark:bg-[#0E0E12]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                <ListChecks aria-hidden="true" size={16} className="text-indigo-600 dark:text-indigo-300" />
+                Checklist
+                <span className="font-mono text-xs font-medium text-slate-500 dark:text-slate-400">
+                  ({subtasks.filter((item) => item.is_completed).length}/{subtasks.length})
+                </span>
+              </h3>
+              {subtasks.length > 0 && (
+                <span className="font-mono text-xs font-semibold tabular-nums text-indigo-700 dark:text-indigo-300">
+                  {Math.round((subtasks.filter((item) => item.is_completed).length / subtasks.length) * 100)}% complete
+                </span>
+              )}
+            </div>
+
+            {subtasks.length > 0 && (
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/[0.08]">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    subtasks.every((item) => item.is_completed) ? 'bg-emerald-500' : 'bg-indigo-600'
+                  }`}
+                  style={{
+                    width: `${Math.round((subtasks.filter((item) => item.is_completed).length / subtasks.length) * 100)}%`,
+                  }}
+                />
+              </div>
+            )}
+
+            <ul className="mt-3 space-y-2">
+              {subtasks.map((subtask) => {
+                const canToggleSubtask = canManage || hasPermission(profile, 'tasks.update_status')
+                const canDeleteSubtask = canManage || subtask.created_by === profile?.id
+                return (
+                  <li
+                    key={subtask.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2 dark:border-white/[0.06] dark:bg-[#0A0A0D]"
+                  >
+                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+                      <input
+                        type="checkbox"
+                        checked={subtask.is_completed}
+                        disabled={!canToggleSubtask}
+                        onChange={() => void toggleSubtask(subtask)}
+                        className="h-4 w-4 shrink-0 rounded border-slate-300 accent-indigo-600 disabled:cursor-not-allowed"
+                      />
+                      <span
+                        className={`min-w-0 break-words text-sm ${
+                          subtask.is_completed
+                            ? 'text-slate-400 line-through dark:text-slate-500'
+                            : 'text-slate-800 dark:text-slate-200'
+                        }`}
+                      >
+                        {subtask.title}
+                      </span>
+                    </label>
+                    {canDeleteSubtask && (
+                      <button
+                        type="button"
+                        onClick={() => void deleteSubtask(subtask)}
+                        aria-label={`Remove subtask ${subtask.title}`}
+                        className="shrink-0 rounded-lg p-1 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+                      >
+                        <Trash2 aria-hidden="true" size={14} />
+                      </button>
+                    )}
+                  </li>
+                )
+              })}
+              {subtasks.length === 0 && (
+                <li className="text-xs text-slate-500 dark:text-slate-400">
+                  No checklist steps yet. Break this task into clear deliverables below.
+                </li>
+              )}
+            </ul>
+
+            {(canManage || hasPermission(profile, 'tasks.update_status')) && (
+              <form onSubmit={addSubtask} className="mt-3 flex gap-2">
+                <input
+                  maxLength={200}
+                  value={newSubtaskTitle}
+                  onChange={(event) => setNewSubtaskTitle(event.target.value)}
+                  placeholder="Add a checklist item…"
+                  aria-label="New subtask title"
+                  className={`${inputClass} flex-1 py-2 text-xs`}
+                />
+                <Button type="submit" disabled={subtaskBusy || !newSubtaskTitle.trim()} className="min-h-9 px-3.5 text-xs">
+                  {subtaskBusy ? 'Adding…' : 'Add'}
+                </Button>
+              </form>
+            )}
+          </section>
+
           {error && (
             <div className="mb-4">
               <ErrorBanner message={error} />

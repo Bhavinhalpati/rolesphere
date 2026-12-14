@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FolderKanban, LoaderCircle, Plus, Search, ShieldCheck, Users } from 'lucide-react'
+import { Ban, CheckCircle2, FolderKanban, LoaderCircle, Plus, Search, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
 import { Button, EmptyState, ErrorBanner, Field, inputClass, Loading, Modal } from '../components/ui'
-import { normalizeRole } from '../lib/permissions'
+import { useAuth } from '../contexts/useAuth'
+import { getRoleName, normalizeRole } from '../lib/permissions'
+import { logSecurityAuditEvent } from '../lib/securityAudit'
 import { supabase } from '../lib/supabase'
-import type { CustomRole, Profile, Role } from '../types'
+import type { AccountStatus, CustomRole, Profile, Role } from '../types'
 
 type ProjectRow = { id: string; manager_id: string }
 type MembershipRow = { project_id: string; user_id: string }
@@ -57,19 +59,24 @@ function UserRoleBadge({ person }: { person: Profile }) {
 }
 
 export function UsersPage() {
+  const { profile } = useAuth()
   const [users, setUsers] = useState<Profile[]>([])
   const [roles, setRoles] = useState<CustomRole[]>([])
   const [projects, setProjects] = useState<ProjectRow[]>([])
   const [memberships, setMemberships] = useState<MembershipRow[]>([])
   const [query, setQuery] = useState('')
   const [roleFilter, setRoleFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended'>('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState<string | null>(null)
+  const [togglingStatusId, setTogglingStatusId] = useState<string | null>(null)
+  const [suspendTarget, setSuspendTarget] = useState<Profile | null>(null)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteName, setInviteName] = useState('')
   const [inviteEmail, setInviteEmail] = useState('')
+  const [inviteRole, setInviteRole] = useState('developer')
   const [inviting, setInviting] = useState(false)
 
   const load = async () => {
@@ -95,6 +102,16 @@ export function UsersPage() {
   // eslint-disable-next-line react/set-state-in-effect -- State is updated after the Supabase requests complete.
   useEffect(() => { load().catch((loadError: Error) => { setError(loadError.message); setLoading(false) }) }, [])
 
+  const resolveRoleSelectionLabel = (selectedRole: string) => {
+    if (selectedRole.startsWith('custom:')) {
+      const customId = selectedRole.slice('custom:'.length)
+      return roles.find((item) => item.id === customId)?.name ?? 'Custom Role'
+    }
+    if (selectedRole === 'admin') return 'Administrator'
+    if (selectedRole === 'manager') return 'Project Manager'
+    return 'Developer'
+  }
+
   const updateRole = async (person: Profile, selectedRole: string) => {
     const customRoleId = selectedRole.startsWith('custom:') ? selectedRole.slice('custom:'.length) : null
     const role = customRoleId ? 'developer' : (selectedRole as Role)
@@ -106,10 +123,48 @@ export function UsersPage() {
     if (updateError) setError(updateError.message)
     else {
       const custom_role = roles.find((item) => item.id === customRoleId)
+      const nextRoleLabel = resolveRoleSelectionLabel(selectedRole)
       setUsers((current) => current.map((user) => (user.id === person.id ? { ...user, role, custom_role_id: customRoleId, custom_role } : user)))
       setNotice(`${person.full_name || person.email}'s role updated. They may need to refresh RoleSphere to see the change.`)
+      logSecurityAuditEvent({
+        category: 'role_change',
+        actor_name: profile?.full_name?.trim() || profile?.email || 'Workspace Admin',
+        actor_role: getRoleName(profile) || 'Administrator',
+        message: `Assigned ${person.full_name || person.email} to ${nextRoleLabel} role`,
+        status: 'Verified',
+      })
     }
     setSaving(null)
+  }
+
+  const updateAccountStatus = async (person: Profile, nextStatus: AccountStatus) => {
+    setTogglingStatusId(person.id)
+    setError('')
+    setNotice('')
+    const { error: statusError } = await supabase.from('profiles').update({ status: nextStatus }).eq('id', person.id)
+    if (statusError) {
+      if (statusError.code === '42703' || /column.*status.*does not exist/i.test(statusError.message)) {
+        setError('Run the user status SQL migration (20261214020000_user_status_and_invite_role.sql) in Supabase first to enable account suspension.')
+      } else {
+        setError(statusError.message)
+      }
+    } else {
+      setUsers((current) => current.map((user) => (user.id === person.id ? { ...user, status: nextStatus } : user)))
+      setSuspendTarget(null)
+      setNotice(
+        nextStatus === 'suspended'
+          ? `Suspended ${person.full_name || person.email}. Workspace access is immediately revoked.`
+          : `Reactivated ${person.full_name || person.email}. Workspace access is restored.`,
+      )
+      logSecurityAuditEvent({
+        category: 'role_change',
+        actor_name: profile?.full_name?.trim() || profile?.email || 'Workspace Admin',
+        actor_role: getRoleName(profile) || 'Administrator',
+        message: `${nextStatus === 'suspended' ? 'Suspended' : 'Reactivated'} account for ${person.full_name || person.email}`,
+        status: nextStatus === 'suspended' ? 'Blocked' : 'Verified',
+      })
+    }
+    setTogglingStatusId(null)
   }
 
   const invite = async (event: React.FormEvent) => {
@@ -117,15 +172,30 @@ export function UsersPage() {
     setInviting(true)
     setError('')
     setNotice('')
-    const { error: inviteError } = await supabase.functions.invoke('invite-user', {
-      body: { full_name: inviteName.trim(), email: inviteEmail.trim() },
+    const invitedEmail = inviteEmail.trim()
+    const invitedName = inviteName.trim()
+    const rolePayload = inviteRole.startsWith('custom:')
+      ? { custom_role_id: inviteRole.slice('custom:'.length) }
+      : { role: inviteRole }
+    const invitedRoleLabel = resolveRoleSelectionLabel(inviteRole)
+
+    const { data: inviteResponse, error: inviteError } = await supabase.functions.invoke<{ message?: string }>('invite-user', {
+      body: { full_name: invitedName, email: invitedEmail, ...rolePayload },
     })
     if (inviteError) setError(inviteError.message)
     else {
       setInviteOpen(false)
       setInviteName('')
       setInviteEmail('')
-      setNotice('Invitation sent successfully.')
+      setInviteRole('developer')
+      setNotice(inviteResponse?.message || `Invitation sent for ${invitedRoleLabel} role.`)
+      logSecurityAuditEvent({
+        category: 'role_change',
+        actor_name: profile?.full_name?.trim() || profile?.email || 'Workspace Admin',
+        actor_role: getRoleName(profile) || 'Administrator',
+        message: `Invited ${invitedName} (${invitedEmail}) as ${invitedRoleLabel}`,
+        status: 'Verified',
+      })
       await load()
     }
     setInviting(false)
@@ -160,13 +230,25 @@ export function UsersPage() {
     [users],
   )
 
+  const activeAdminCount = useMemo(
+    () =>
+      users.filter((person) => normalizeRole(person.role) === 'admin' && (person.status ?? 'active') === 'active').length,
+    [users],
+  )
+  const hasSuspendedUsers = useMemo(() => users.some((person) => person.status === 'suspended'), [users])
+
   const visible = useMemo(
     () =>
       users.filter((person) => {
         const selectedRole = person.custom_role_id ? `custom:${person.custom_role_id}` : normalizeRole(person.role)
-        return (!roleFilter || selectedRole === roleFilter) && `${person.full_name ?? ''} ${person.email}`.toLowerCase().includes(query.toLowerCase())
+        const accountStatus = person.status ?? 'active'
+        return (
+          (!roleFilter || selectedRole === roleFilter) &&
+          (statusFilter === 'all' || accountStatus === statusFilter) &&
+          `${person.full_name ?? ''} ${person.email}`.toLowerCase().includes(query.toLowerCase())
+        )
       }),
-    [users, roleFilter, query],
+    [users, roleFilter, statusFilter, query],
   )
 
   if (loading) return <Loading label="Loading team members…" />
@@ -245,6 +327,19 @@ export function UsersPage() {
               ))}
             </select>
           )}
+
+          {hasSuspendedUsers && (
+            <select
+              aria-label="Filter by account status"
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value as 'all' | 'active' | 'suspended')}
+              className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-600 outline-none focus:border-indigo-500 dark:border-white/[0.08] dark:bg-[#0E0E12] dark:text-slate-300"
+            >
+              <option value="all">All statuses</option>
+              <option value="active">Active only</option>
+              <option value="suspended">Suspended only</option>
+            </select>
+          )}
         </div>
 
         <div className="flex items-center gap-3">
@@ -278,15 +373,25 @@ export function UsersPage() {
                   <th className="px-4 py-3.5">Role</th>
                   <th className="px-4 py-3.5">Projects</th>
                   <th className="px-4 py-3.5">Status</th>
-                  <th className="px-5 py-3.5 text-right">Change role</th>
+                  <th className="px-5 py-3.5 text-right">Role &amp; Access</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/70">
                 {visible.map((person) => {
                   const assignedProjects = projectCountByUser.get(person.id) ?? 0
                   const isUpdating = saving === person.id
+                  const isStatusBusy = togglingStatusId === person.id
+                  const isSuspended = (person.status ?? 'active') === 'suspended'
+                  const isSelf = person.id === profile?.id
+                  const isLastActiveAdmin = normalizeRole(person.role) === 'admin' && !isSuspended && activeAdminCount <= 1
+                  const disableStatusToggle = isStatusBusy || isSelf || isLastActiveAdmin
                   return (
-                    <tr key={person.id} className="transition hover:bg-slate-50/80 dark:hover:bg-white/[0.05]">
+                    <tr
+                      key={person.id}
+                      className={`transition hover:bg-slate-50/80 dark:hover:bg-white/[0.05] ${
+                        isSuspended ? 'bg-slate-50/50 opacity-80 dark:bg-white/[0.015]' : ''
+                      }`}
+                    >
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
                           {person.avatar_url ? (
@@ -321,19 +426,26 @@ export function UsersPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3.5">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          Active
-                        </span>
+                        {isSuspended ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200">
+                            <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                            Suspended
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                            Active
+                          </span>
+                        )}
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <div className="inline-flex items-center justify-end gap-2">
-                          {isUpdating && <LoaderCircle size={14} className="animate-spin text-indigo-600" />}
+                          {(isUpdating || isStatusBusy) && <LoaderCircle size={14} className="animate-spin text-indigo-600" />}
                           <select
                             aria-label={`Role for ${person.full_name}`}
                             className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 outline-none transition hover:border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 disabled:opacity-50 dark:border-white/[0.08] dark:bg-[#0E0E12] dark:text-slate-200"
                             value={person.custom_role_id ? `custom:${person.custom_role_id}` : normalizeRole(person.role)}
-                            disabled={isUpdating}
+                            disabled={isUpdating || isStatusBusy}
                             onChange={(e) => updateRole(person, e.target.value)}
                           >
                             <option value="developer">Developer</option>
@@ -345,6 +457,37 @@ export function UsersPage() {
                               </option>
                             ))}
                           </select>
+
+                          {isSuspended ? (
+                            <button
+                              type="button"
+                              disabled={disableStatusToggle}
+                              onClick={() => void updateAccountStatus(person, 'active')}
+                              aria-label={`Reactivate ${person.full_name || person.email}`}
+                              className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200 dark:hover:bg-emerald-900/50"
+                            >
+                              <CheckCircle2 aria-hidden="true" size={13} />
+                              Reactivate
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={disableStatusToggle}
+                              title={
+                                isSelf
+                                  ? 'You cannot suspend your own account'
+                                  : isLastActiveAdmin
+                                    ? 'The last active administrator cannot be suspended'
+                                    : 'Suspend workspace access'
+                              }
+                              onClick={() => setSuspendTarget(person)}
+                              aria-label={`Suspend ${person.full_name || person.email}`}
+                              className="inline-flex items-center gap-1 rounded-xl border border-rose-200/90 bg-white px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-45 dark:border-rose-900/60 dark:bg-[#0E0E12] dark:text-rose-300 dark:hover:bg-rose-950/40"
+                            >
+                              <Ban aria-hidden="true" size={13} />
+                              Suspend
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -364,15 +507,15 @@ export function UsersPage() {
       <div className="flex items-start gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 text-xs leading-5 text-indigo-950 dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-indigo-200">
         <ShieldCheck className="mt-0.5 shrink-0 text-indigo-600 dark:text-indigo-300" size={17} />
         <p>
-          New users register as developers by default. Only administrators can assign built-in or custom roles; database policies enforce every role’s permissions.
+          Self-service signups start as developers by default. Administrators can invite members with an assigned initial role, switch roles, or suspend accounts immediately via Row-Level Security.
         </p>
       </div>
 
       {inviteOpen && (
         <Modal title="Invite a team member" onClose={() => setInviteOpen(false)}>
           <form className="space-y-4" onSubmit={invite}>
-            <p className="text-sm leading-6 text-muted">
-              Send a secure email invitation. New accounts are always created with the developer role.
+            <p className="text-sm leading-6 text-slate-600 dark:text-slate-400">
+              Send a secure email invitation and choose the teammate&rsquo;s starting RoleSphere workspace role.
             </p>
             {error && <ErrorBanner message={error} />}
             <Field label="Full name">
@@ -396,6 +539,23 @@ export function UsersPage() {
                 placeholder="jordan@company.com"
               />
             </Field>
+            <Field label="Initial workspace role">
+              <select
+                aria-label="Initial workspace role"
+                className={inputClass}
+                value={inviteRole}
+                onChange={(event) => setInviteRole(event.target.value)}
+              >
+                <option value="developer">Developer</option>
+                <option value="manager">Project Manager</option>
+                <option value="admin">Administrator</option>
+                {roles.map((role) => (
+                  <option key={role.id} value={`custom:${role.id}`}>
+                    {role.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
             <div className="flex justify-end gap-3 pt-2">
               <Button type="button" variant="secondary" onClick={() => setInviteOpen(false)}>
                 Cancel
@@ -413,6 +573,33 @@ export function UsersPage() {
               </Button>
             </div>
           </form>
+        </Modal>
+      )}
+
+      {suspendTarget && (
+        <Modal title="Suspend workspace account?" onClose={() => !togglingStatusId && setSuspendTarget(null)} size="max-w-md">
+          <div className="space-y-4">
+            <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 text-xs leading-5 text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/35 dark:text-rose-200">
+              <ShieldAlert aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-rose-600 dark:text-rose-300" />
+              <p>
+                Suspending <strong>{suspendTarget.full_name || suspendTarget.email}</strong> immediately blocks their access to projects, tasks, team chat, and AI assistance until reactivated.
+              </p>
+            </div>
+            <div className="flex justify-end gap-3 pt-1">
+              <Button type="button" variant="secondary" disabled={Boolean(togglingStatusId)} onClick={() => setSuspendTarget(null)}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                disabled={Boolean(togglingStatusId)}
+                onClick={() => void updateAccountStatus(suspendTarget, 'suspended')}
+              >
+                {togglingStatusId ? <LoaderCircle size={15} className="animate-spin" /> : <Ban size={15} />}
+                Confirm suspend
+              </Button>
+            </div>
+          </div>
         </Modal>
       )}
     </div>

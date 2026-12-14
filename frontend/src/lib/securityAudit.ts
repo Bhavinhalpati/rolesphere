@@ -1,4 +1,4 @@
-import { supabase } from './supabase'
+import { isSupabaseConfigured, supabase } from './supabase'
 
 export type AuditCategory = 'role_change' | 'guardrail_block'
 
@@ -18,7 +18,7 @@ const LEGACY_AUDIT_STORAGE_KEY = 'rolesphere-security-audit-log'
 export const SECURITY_AUDIT_EVENT_NAME = 'rolesphere-audit-updated'
 const MAX_STORED_AUDIT_EVENTS = 50
 
-let remoteAuditTableUnavailable = import.meta.env.VITE_ENABLE_REMOTE_AUDIT !== 'true'
+let remoteAuditTableUnavailable = !isSupabaseConfigured || import.meta.env.VITE_ENABLE_REMOTE_AUDIT === 'false'
 
 function isMissingTableError(error: { code?: string; message?: string } | null | undefined) {
   if (!error) return false
@@ -92,8 +92,22 @@ export function readSecurityAuditEvents(): SecurityAuditEvent[] {
   }
 }
 
+function cacheAuditEventLocally(entry: SecurityAuditEvent, emit = true) {
+  if (typeof window === 'undefined') return
+  const existing = readSecurityAuditEvents()
+  const next = [entry, ...existing.filter((item) => item.id !== entry.id)].slice(0, MAX_STORED_AUDIT_EVENTS)
+  try {
+    window.localStorage.setItem(SECURITY_AUDIT_STORAGE_KEY, JSON.stringify(next))
+    if (emit) {
+      window.dispatchEvent(new CustomEvent(SECURITY_AUDIT_EVENT_NAME, { detail: entry }))
+    }
+  } catch {
+    // Ignore storage quota issues so caller UX is never blocked.
+  }
+}
+
 export async function fetchSupabaseAuditEvents(): Promise<SecurityAuditEvent[]> {
-  if (remoteAuditTableUnavailable) return []
+  if (!isSupabaseConfigured || remoteAuditTableUnavailable) return []
   try {
     const { data, error } = await supabase
       .from('audit_logs')
@@ -138,18 +152,9 @@ export function logSecurityAuditEvent(
     isRealtime: true,
   }
 
-  if (typeof window !== 'undefined') {
-    const existing = readSecurityAuditEvents()
-    const next = [entry, ...existing.filter((item) => item.id !== entry.id)].slice(0, MAX_STORED_AUDIT_EVENTS)
-    try {
-      window.localStorage.setItem(SECURITY_AUDIT_STORAGE_KEY, JSON.stringify(next))
-      window.dispatchEvent(new CustomEvent(SECURITY_AUDIT_EVENT_NAME, { detail: entry }))
-    } catch {
-      // Ignore storage quota issues so caller UX is never blocked.
-    }
-  }
+  cacheAuditEventLocally(entry, true)
 
-  if (!remoteAuditTableUnavailable) {
+  if (isSupabaseConfigured && !remoteAuditTableUnavailable) {
     void (async () => {
       try {
         const { error } = await supabase.from('audit_logs').insert({
@@ -171,6 +176,33 @@ export function logSecurityAuditEvent(
   }
 
   return entry
+}
+
+export function subscribeRemoteAuditEvents(onEvent: (event: SecurityAuditEvent) => void): () => void {
+  if (!isSupabaseConfigured || remoteAuditTableUnavailable) return () => {}
+
+  const channel = supabase
+    .channel('rolesphere-audit-logs')
+    .on(
+      'postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'audit_logs' },
+      (payload) => {
+        const normalized = normalizeStoredRecord(payload.new)
+        if (!normalized) return
+        const realtimeEntry: SecurityAuditEvent = { ...normalized, isRealtime: true }
+        cacheAuditEventLocally(realtimeEntry, false)
+        onEvent(realtimeEntry)
+      },
+    )
+    .subscribe((status) => {
+      if (status === 'CHANNEL_ERROR') {
+        remoteAuditTableUnavailable = true
+      }
+    })
+
+  return () => {
+    void supabase.removeChannel(channel)
+  }
 }
 
 export function subscribeSecurityAuditEvents(listener: () => void): () => void {
