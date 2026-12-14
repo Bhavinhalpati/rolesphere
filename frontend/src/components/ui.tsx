@@ -12,11 +12,11 @@ export function Button({ className = '', variant = 'primary', ...props }: Button
 
 export function Modal({ title, onClose, children, size = 'max-w-xl' }: { title: string; onClose: () => void; children: ReactNode; size?: string }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm dark:bg-black/70" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section role="dialog" aria-modal="true" aria-label={title} className={`max-h-[92vh] w-full ${size} overflow-y-auto rounded-2xl border border-slate-200/90 bg-white p-6 shadow-elevated sm:p-8 dark:border-white/[0.08] dark:bg-[#0A0A0D]`}>
-        <header className="mb-6 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">{title}</h2>
-          <button onClick={onClose} className="rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/15 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white" aria-label="Close"><X aria-hidden="true" size={19} /></button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-3 backdrop-blur-sm sm:p-4 dark:bg-black/70" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+      <section role="dialog" aria-modal="true" aria-label={title} className={`mx-auto max-h-[85dvh] w-[92vw] ${size} overflow-y-auto rounded-2xl border border-slate-200/90 bg-white p-5 shadow-elevated sm:p-8 dark:border-white/[0.08] dark:bg-[#0A0A0D]`}>
+        <header className="mb-5 flex items-center justify-between gap-3 sm:mb-6">
+          <h2 className="min-w-0 truncate text-lg font-bold text-slate-900 sm:text-xl dark:text-white">{title}</h2>
+          <button onClick={onClose} className="grid min-h-[40px] min-w-[40px] shrink-0 place-items-center rounded-xl text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/15 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white" aria-label="Close"><X aria-hidden="true" size={19} /></button>
         </header>
         {children}
       </section>

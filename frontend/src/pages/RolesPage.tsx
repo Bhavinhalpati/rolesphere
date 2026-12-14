@@ -14,6 +14,7 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { Button, EmptyState, ErrorBanner, Field, inputClass, Loading, Modal } from '../components/ui'
 import { useAuth } from '../contexts/useAuth'
 import { customPermissionGroups, getRoleName, normalizeRole } from '../lib/permissions'
@@ -241,9 +242,33 @@ export function RolesPage() {
   const [persistedAuditLogs, setPersistedAuditLogs] = useState<SecurityAuditEvent[]>(() => readSecurityAuditEvents())
   const [remoteAuditLogs, setRemoteAuditLogs] = useState<SecurityAuditEvent[]>([])
   const [nowMs, setNowMs] = useState(() => Date.now())
+  const [searchParams, setSearchParams] = useSearchParams()
   const [auditFilter, setAuditFilter] = useState<AuditFilter>('all')
+  const [highlightedLogId, setHighlightedLogId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+
+  const requestedLogId = searchParams.get('logId')
+  const requestedTab = searchParams.get('tab')
+  useEffect(() => {
+    if (!requestedLogId && requestedTab !== 'audit') return
+    // eslint-disable-next-line react/set-state-in-effect -- Deep-link focuses and highlights the targeted audit event or audit section.
+    setAuditFilter('all')
+    if (requestedLogId) setHighlightedLogId(requestedLogId)
+    window.requestAnimationFrame(() => {
+      const targetEl =
+        (requestedLogId ? document.getElementById(`audit-log-${requestedLogId}`) : null) ??
+        document.getElementById('audit-trail')
+      targetEl?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+    setSearchParams({}, { replace: true })
+  }, [loading, requestedLogId, requestedTab, setSearchParams])
+
+  useEffect(() => {
+    if (!highlightedLogId) return
+    const timer = window.setTimeout(() => setHighlightedLogId(null), 4500)
+    return () => window.clearTimeout(timer)
+  }, [highlightedLogId])
 
   useEffect(() => {
     const syncAuditFromStorage = () => {
@@ -889,7 +914,7 @@ export function RolesPage() {
       )}
 
       {/* Live Security & RBAC Audit Trail */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#0A0A0D]">
+      <section id="audit-trail" className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#0A0A0D]">
         <div className="flex flex-col justify-between gap-4 border-b border-slate-200/80 px-5 py-4 lg:flex-row lg:items-center dark:border-white/[0.08]">
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -948,9 +973,14 @@ export function RolesPage() {
               const isGuardrail = entry.category === 'guardrail_block'
               return (
                 <li
+                  id={`audit-log-${entry.id}`}
                   key={entry.id}
                   className={`flex flex-col justify-between gap-3 px-5 py-3.5 transition hover:bg-slate-50/70 sm:flex-row sm:items-center dark:hover:bg-white/[0.05] ${
                     entry.isRealtime ? 'teamflow-audit-enter' : ''
+                  } ${
+                    highlightedLogId === entry.id
+                      ? 'bg-indigo-50/70 ring-2 ring-inset ring-indigo-500/35 dark:bg-indigo-950/35'
+                      : ''
                   }`}
                 >
                   <div className="flex min-w-0 items-start gap-3.5">

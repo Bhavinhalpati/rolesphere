@@ -3,6 +3,13 @@ Allow: /
 Allow: /login
 Allow: /register
 Allow: /forgot-password
+Allow: /security
+Allow: /ai-policy
+Allow: /privacy
+Allow: /terms
+Allow: /status
+Allow: /changelog
+Allow: /docs
 Disallow: /reset-password
 Disallow: /projects
 Disallow: /tasks

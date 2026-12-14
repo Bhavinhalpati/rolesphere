@@ -106,10 +106,11 @@ export function TasksPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [query, setQuery] = useState('')
-  const [projectFilter, setProjectFilter] = useState(searchParams.get('project') ?? '')
+  const [projectFilter, setProjectFilter] = useState(searchParams.get('projectId') ?? searchParams.get('project') ?? '')
   const [priorityFilter, setPriorityFilter] = useState<Priority | ''>('')
   const [assigneeFilter, setAssigneeFilter] = useState('')
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board')
+  const [highlightedTaskId, setHighlightedTaskId] = useState<string | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
   const [detailTask, setDetailTask] = useState<Task | null>(null)
   const [editing, setEditing] = useState<Task | null>(null)
@@ -279,13 +280,33 @@ export function TasksPage() {
     setMentionCandidates((mentionResult.data ?? []) as MentionCandidate[])
   }, [setAttachments, setComments, setDetailTask, setError, setMentionCandidates, setNewComment, setSelectedMentionIds])
 
-  const taskId = searchParams.get('task')
+  const taskId = searchParams.get('taskId') ?? searchParams.get('task')
   useEffect(() => {
     if (loading || !taskId) return
     const task = tasks.find((item) => item.id === taskId)
-    // eslint-disable-next-line react/set-state-in-effect -- The route's task query parameter opens the matching task after data loads.
-    if (task) void showDetails(task)
-  }, [loading, showDetails, taskId, tasks])
+    if (!task) return
+    // eslint-disable-next-line react/set-state-in-effect -- The route's task query parameter opens and highlights the matching task after data loads.
+    setHighlightedTaskId(task.id)
+    void showDetails(task)
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.delete('taskId')
+      next.delete('task')
+      return next
+    }, { replace: true })
+  }, [loading, setSearchParams, showDetails, taskId, tasks])
+
+  useEffect(() => {
+    if (!highlightedTaskId) return
+    const raf = window.requestAnimationFrame(() => {
+      document.getElementById(`task-item-${highlightedTaskId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+    const timer = window.setTimeout(() => setHighlightedTaskId(null), 4500)
+    return () => {
+      window.cancelAnimationFrame(raf)
+      window.clearTimeout(timer)
+    }
+  }, [highlightedTaskId, viewMode])
 
   const addComment = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -625,6 +646,7 @@ export function TasksPage() {
 
                     return (
                       <article
+                        id={`task-item-${task.id}`}
                         key={task.id}
                         draggable={movable}
                         onDragStart={(event) => {
@@ -636,7 +658,11 @@ export function TasksPage() {
                           setDraggedTaskId(null)
                           setDragOverStatus(null)
                         }}
-                        className={`group rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all hover:border-indigo-200 hover:shadow-md dark:border-white/[0.08] dark:bg-[#0A0A0D] ${
+                        className={`group rounded-2xl border bg-white p-4 shadow-sm transition-all hover:border-indigo-200 hover:shadow-md dark:bg-[#0A0A0D] ${
+                          highlightedTaskId === task.id
+                            ? 'border-indigo-400 ring-2 ring-indigo-500/35 dark:border-indigo-500'
+                            : 'border-slate-200/80 dark:border-white/[0.08]'
+                        } ${
                           movable ? 'cursor-grab active:cursor-grabbing' : ''
                         } ${draggedTaskId === task.id ? 'opacity-50' : ''}`}
                       >
@@ -788,7 +814,13 @@ export function TasksPage() {
                       : 'U'
 
                   return (
-                    <tr key={task.id} className="transition hover:bg-slate-50/80 dark:hover:bg-white/[0.05]">
+                    <tr
+                      id={`task-item-${task.id}`}
+                      key={task.id}
+                      className={`transition hover:bg-slate-50/80 dark:hover:bg-white/[0.05] ${
+                        highlightedTaskId === task.id ? 'bg-indigo-50/60 ring-2 ring-inset ring-indigo-500/35 dark:bg-indigo-950/30' : ''
+                      }`}
+                    >
                       <td className="px-5 py-3.5">
                         <button
                           type="button"

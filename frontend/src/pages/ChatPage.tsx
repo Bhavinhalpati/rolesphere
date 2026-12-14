@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import {
+  ArrowLeft,
   AtSign,
   Hash,
   LoaderCircle,
@@ -140,11 +141,15 @@ export function ChatPage() {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
   const [channelError, setChannelError] = useState('')
   const endOfMessagesRef = useRef<HTMLDivElement>(null)
+  const messageInputRef = useRef<HTMLTextAreaElement>(null)
   const channelRef = useRef<RealtimeChannel | null>(null)
   const typingTimer = useRef<number | null>(null)
   const remoteTypingTimers = useRef(new Map<string, number>())
   const detailRequest = useRef(0)
+  const handledDmRef = useRef<string | null>(null)
+  const focusComposerRef = useRef(false)
   const requestedConversationId = searchParams.get('conversation')
+  const requestedDmUserId = searchParams.get('dm')
   const selectedId = conversations.some((conversation) => conversation.conversation_id === requestedConversationId)
     ? requestedConversationId
     : null
@@ -214,6 +219,37 @@ export function ChatPage() {
       active = false
     }
   }, [loadConversations])
+
+  useEffect(() => {
+    if (!requestedDmUserId) {
+      handledDmRef.current = null
+      return
+    }
+    if (loading || !profileId || handledDmRef.current === requestedDmUserId) return
+    handledDmRef.current = requestedDmUserId
+    let active = true
+    void startDirectChat(requestedDmUserId)
+      .then(async (conversationId) => {
+        await loadConversations()
+        if (!active) return
+        focusComposerRef.current = true
+        setSearchParams({ conversation: conversationId }, { replace: true })
+      })
+      .catch((dmError: unknown) => {
+        if (active) {
+          setError(dmError instanceof Error ? dmError.message : 'Unable to open direct conversation.')
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [loadConversations, loading, profileId, requestedDmUserId, setSearchParams])
+
+  useEffect(() => {
+    if (!selectedId || !focusComposerRef.current) return
+    focusComposerRef.current = false
+    window.requestAnimationFrame(() => messageInputRef.current?.focus())
+  }, [selectedId])
 
   useEffect(() => {
     if (!selectedId) {
@@ -685,9 +721,9 @@ export function ChatPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-7.25rem)] flex-col gap-5 overflow-hidden sm:h-[calc(100vh-8.25rem)]">
+    <div className="flex h-[calc(100dvh-6rem)] flex-col gap-3 overflow-hidden sm:h-[calc(100dvh-7.5rem)] sm:gap-5">
       {/* Header */}
-      <div className="flex shrink-0 flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="flex shrink-0 flex-col justify-between gap-2.5 sm:flex-row sm:items-end sm:gap-4">
         <div>
           <h1 className="text-[1.7rem] font-semibold leading-8 tracking-[-.03em] text-slate-900 dark:text-white">
             Team chat
@@ -733,8 +769,8 @@ export function ChatPage() {
         {/* Left Sidebar */}
         <section
           aria-label="Conversations"
-          className={`min-h-0 flex-col border-slate-200/80 bg-white lg:w-[320px] lg:shrink-0 lg:border-r dark:border-white/[0.08] dark:bg-[#0A0A0D] ${
-            selectedId ? 'hidden lg:flex' : 'flex w-full'
+          className={`min-h-0 flex-col border-slate-200/80 bg-white md:w-[300px] lg:w-[320px] md:shrink-0 md:border-r dark:border-white/[0.08] dark:bg-[#0A0A0D] ${
+            selectedId ? 'hidden md:flex' : 'flex w-full'
           }`}
         >
           <div className="shrink-0 border-b border-slate-200/80 p-4 dark:border-white/[0.08]">
@@ -792,18 +828,20 @@ export function ChatPage() {
         </section>
 
         {/* Main Chat Area */}
-        <section className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white dark:bg-[#0A0A0D] ${selectedId ? 'flex' : 'hidden lg:flex'}`}>
+        <section className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white dark:bg-[#0A0A0D] ${selectedId ? 'flex' : 'hidden md:flex'}`}>
           {selectedConversation ? (
             <>
               {/* Channel Header */}
-              <header className="flex min-h-[72px] shrink-0 items-center justify-between gap-3 border-b border-slate-200/80 bg-white px-4 py-3 sm:px-6 dark:border-white/[0.08] dark:bg-[#0A0A0D]">
-                <div className="flex min-w-0 items-center gap-3">
+              <header className="flex min-h-[64px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-3 py-2.5 sm:min-h-[72px] sm:gap-3 sm:px-6 sm:py-3 dark:border-white/[0.08] dark:bg-[#0A0A0D]">
+                <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                   <button
+                    type="button"
                     onClick={() => setSearchParams({}, { replace: true })}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 lg:hidden"
-                    aria-label="Back to conversations"
+                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 md:hidden dark:border-white/[0.1] dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/[0.1]"
+                    aria-label="Back to chats"
                   >
-                    <X size={17} />
+                    <ArrowLeft size={14} aria-hidden="true" />
+                    <span>Back to chats</span>
                   </button>
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-indigo-100 bg-indigo-50 text-indigo-600 dark:border-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-300">
                     {selectedConversation.conversation_type === 'project' ? <Hash size={18} /> : <UserRound size={18} />}
@@ -1147,6 +1185,7 @@ export function ChatPage() {
                     Message
                   </label>
                   <textarea
+                    ref={messageInputRef}
                     id="chat-message"
                     rows={1}
                     maxLength={4000}

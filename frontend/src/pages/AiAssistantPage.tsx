@@ -24,6 +24,7 @@ import {
   Users,
   X,
 } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { Button, ErrorBanner, inputClass, Loading, Modal } from '../components/ui'
 import { useAuth } from '../contexts/useAuth'
 import {
@@ -349,6 +350,7 @@ function renderAssistantContent(content: string) {
 
 export function AiAssistantPage() {
   const { profile } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [conversations, setConversations] = useState<AssistantConversation[]>([])
   const [workspaceSnapshot, setWorkspaceSnapshot] = useState<AiWorkspaceSnapshot>({
     projects: [],
@@ -358,7 +360,7 @@ export function AiAssistantPage() {
     rolePermissions: [],
   })
   const [selectedProjectId, setSelectedProjectId] = useState('')
-  const [historyOpen, setHistoryOpen] = useState(true)
+  const [historyOpen, setHistoryOpen] = useState(() => (typeof window === 'undefined' ? true : window.innerWidth >= 1024))
   const [scopePopoverOpen, setScopePopoverOpen] = useState(false)
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null)
   const [messages, setMessages] = useState<AssistantMessage[]>([])
@@ -374,6 +376,7 @@ export function AiAssistantPage() {
   const [deletingConversation, setDeletingConversation] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const composerRef = useRef<HTMLTextAreaElement>(null)
   const scopePopoverRef = useRef<HTMLDivElement>(null)
   const historyRequest = useRef(0)
   const selectedConversationRef = useRef<string | null>(null)
@@ -394,6 +397,15 @@ export function AiAssistantPage() {
   useEffect(() => {
     selectedConversationRef.current = selectedConversationId
   }, [selectedConversationId])
+
+  const requestedPrompt = searchParams.get('prompt')
+  useEffect(() => {
+    if (!requestedPrompt) return
+    // eslint-disable-next-line react/set-state-in-effect -- Deep-link pre-fills the prompt composer from Quick Jump.
+    setDraft(requestedPrompt)
+    setSearchParams({}, { replace: true })
+    window.requestAnimationFrame(() => composerRef.current?.focus())
+  }, [requestedPrompt, setSearchParams])
 
   useEffect(() => {
     if (!scopePopoverOpen) return
@@ -671,24 +683,24 @@ export function AiAssistantPage() {
       : 'border-emerald-200/90 bg-emerald-50/90 text-emerald-700 hover:bg-emerald-100/80 dark:border-emerald-700/60 dark:bg-emerald-950/60 dark:text-emerald-200 dark:hover:bg-emerald-950'
 
   return (
-    <div className="flex h-[calc(100vh-7.25rem)] flex-col gap-3.5 overflow-hidden sm:h-[calc(100vh-8.25rem)]">
+    <div className="flex h-[calc(100dvh-6rem)] flex-col gap-3 overflow-hidden sm:h-[calc(100dvh-7.5rem)] sm:gap-3.5">
       {/* Page Header with Interactive Active Guardrail Banner / Pill */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div className="flex items-center gap-3">
-          <span className="grid h-9 w-9 place-items-center rounded-xl border border-indigo-100 bg-indigo-50 text-indigo-600 dark:border-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-300">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-indigo-100 bg-indigo-50 text-indigo-600 dark:border-indigo-900 dark:bg-indigo-950/60 dark:text-indigo-300">
             <BrainCircuit size={18} />
           </span>
-          <div>
-            <h1 className="text-xl font-semibold leading-7 tracking-[-.025em] text-slate-900 dark:text-white sm:text-2xl dark:text-white">
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-semibold leading-7 tracking-[-.025em] text-slate-900 sm:text-2xl dark:text-white">
               Project assistant
             </h1>
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <p className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
               Zero-leakage RBAC intelligence · Read-only
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           {/* Interactive Guardrail Role Scope Pill + Popover */}
           <div ref={scopePopoverRef} className="relative">
             <button
@@ -697,17 +709,17 @@ export function AiAssistantPage() {
               onClick={() => setScopePopoverOpen((prev) => !prev)}
               aria-expanded={scopePopoverOpen}
               aria-haspopup="dialog"
-              className={`inline-flex min-h-9 items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold shadow-2xs transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 ${scopePillTone}`}
+              className={`inline-flex h-10 min-h-[40px] items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold shadow-2xs transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30 sm:h-9 sm:min-h-0 ${scopePillTone}`}
             >
               <ShieldCheck size={14} className="shrink-0" />
-              <span>Guardrail Active: {rolePolicy.badgeLabel}</span>
+              <span className="truncate max-w-[200px] sm:max-w-none">Guardrail Active: {rolePolicy.badgeLabel}</span>
             </button>
 
             {scopePopoverOpen && (
               <div
                 role="dialog"
                 aria-label="Active AI Guardrail Policy"
-                className="absolute right-0 top-11 z-40 w-[330px] rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xl sm:w-[370px] dark:border-white/[0.08] dark:bg-[#0A0A0D]"
+                className="absolute left-0 top-11 z-40 w-[min(92vw,370px)] rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xl sm:left-auto sm:right-0 dark:border-white/[0.08] dark:bg-[#0A0A0D]"
               >
                 <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3 dark:border-white/[0.08]">
                   <div>
@@ -832,60 +844,84 @@ export function AiAssistantPage() {
       )}
 
       {/* Main AI Workspace Shell */}
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden lg:flex-row">
-        {/* Collapsible Left History Sidebar */}
+      <div className="relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden lg:flex-row">
+        {/* Collapsible Left History Sidebar (overlay drawer on < lg) */}
         {historyOpen && (
-          <section aria-label="Conversation history" className="flex max-h-44 min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm lg:max-h-none lg:w-[250px] dark:border-white/[0.08] dark:bg-[#0A0A0D]">
-            <div className="mb-3 flex shrink-0 items-center justify-between px-2 pt-0.5">
-              <h2 className="text-[11px] font-bold uppercase tracking-[.14em] text-slate-600 dark:text-slate-400">History</h2>
-              <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-600 dark:bg-[#0E0E12] dark:text-slate-300">
-                {conversations.length}
-              </span>
-            </div>
+          <>
+            <button
+              type="button"
+              aria-label="Close conversation history"
+              onClick={() => setHistoryOpen(false)}
+              className="absolute inset-0 z-20 bg-slate-900/35 backdrop-blur-[1px] lg:hidden"
+            />
+            <section
+              aria-label="Conversation history"
+              className="absolute inset-x-0 top-0 z-30 flex max-h-[60dvh] min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xl lg:static lg:z-auto lg:max-h-none lg:w-[250px] lg:shadow-sm dark:border-white/[0.08] dark:bg-[#0A0A0D]"
+            >
+              <div className="mb-3 flex shrink-0 items-center justify-between px-2 pt-0.5">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-[11px] font-bold uppercase tracking-[.14em] text-slate-600 dark:text-slate-400">History</h2>
+                  <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-600 dark:bg-[#0E0E12] dark:text-slate-300">
+                    {conversations.length}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen(false)}
+                  aria-label="Close history drawer"
+                  className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 lg:hidden dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                >
+                  <X size={15} />
+                </button>
+              </div>
 
-            {conversations.length ? (
-              <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-                {conversations.map((conversation) => (
-                  <li key={conversation.id} className="group flex items-center gap-1">
-                    <button
-                      onClick={() => void openConversation(conversation.id)}
-                      className={`min-w-0 flex-1 rounded-xl px-3 py-2.5 text-left transition ${
-                        selectedConversationId === conversation.id
-                          ? 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200/80 dark:bg-indigo-950/60 dark:text-indigo-200 dark:ring-indigo-800/70'
-                          : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.05]'
-                      }`}
-                    >
-                      <span className="block truncate text-xs font-semibold">{conversation.title}</span>
-                      <span className="mt-1 flex items-center gap-1 text-[10.5px] text-slate-400">
-                        <Clock3 size={11} />
-                        {new Date(conversation.updated_at).toLocaleDateString()}
-                      </span>
-                    </button>
-                    <button
-                      onClick={() => {
-                        setDeleteError('')
-                        setConversationToDelete(conversation)
-                      }}
-                      aria-label={`Delete ${conversation.title}`}
-                      className="rounded-lg p-2 text-slate-300 opacity-0 transition hover:bg-rose-50 hover:text-rose-600 focus:opacity-100 group-hover:opacity-100 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="px-3 py-6 text-xs leading-5 text-slate-600 dark:text-slate-400">
-                Your saved AI conversations will appear here.
-              </p>
-            )}
-          </section>
+              {conversations.length ? (
+                <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+                  {conversations.map((conversation) => (
+                    <li key={conversation.id} className="group flex items-center gap-1">
+                      <button
+                        onClick={() => {
+                          void openConversation(conversation.id)
+                          if (typeof window !== 'undefined' && window.innerWidth < 1024) setHistoryOpen(false)
+                        }}
+                        className={`min-w-0 flex-1 rounded-xl px-3 py-2.5 text-left transition ${
+                          selectedConversationId === conversation.id
+                            ? 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200/80 dark:bg-indigo-950/60 dark:text-indigo-200 dark:ring-indigo-800/70'
+                            : 'text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-white/[0.05]'
+                        }`}
+                      >
+                        <span className="block truncate text-xs font-semibold">{conversation.title}</span>
+                        <span className="mt-1 flex items-center gap-1 text-[10.5px] text-slate-500 dark:text-slate-400">
+                          <Clock3 size={11} />
+                          {new Date(conversation.updated_at).toLocaleDateString()}
+                        </span>
+                      </button>
+                      <button
+                        onClick={() => {
+                          setDeleteError('')
+                          setConversationToDelete(conversation)
+                        }}
+                        aria-label={`Delete ${conversation.title}`}
+                        className="rounded-lg p-2 text-slate-400 opacity-85 transition hover:bg-rose-50 hover:text-rose-600 focus:opacity-100 group-hover:opacity-100 sm:text-slate-300 sm:opacity-0 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="px-3 py-6 text-xs leading-5 text-slate-600 dark:text-slate-400">
+                  Your saved AI conversations will appear here.
+                </p>
+              )}
+            </section>
+          </>
         )}
 
         {/* Chat Workspace Panel */}
         <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#0A0A0D]">
           {/* Top Context Bar */}
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/80 bg-white px-4 py-2.5 sm:px-5 dark:border-white/[0.08] dark:bg-[#0A0A0D]">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-3 py-2 sm:px-5 sm:py-2.5 dark:border-white/[0.08] dark:bg-[#0A0A0D]">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -913,7 +949,7 @@ export function AiAssistantPage() {
             </div>
 
             {/* Role-Scoped Project Context Selector */}
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-initial">
               <FolderKanban size={14} className="shrink-0 text-slate-400" />
               <label htmlFor="ai-project-context" className="sr-only">
                 Select project context
@@ -922,7 +958,7 @@ export function AiAssistantPage() {
                 id="ai-project-context"
                 value={effectiveSelectedProjectId}
                 onChange={(event) => setSelectedProjectId(event.target.value)}
-                className={`${inputClass} min-w-44 py-1.5 text-xs sm:w-52`}
+                className={`${inputClass} w-full min-w-0 py-1.5 text-xs sm:w-52`}
               >
                 <option value="">All accessible projects</option>
                 {allScopedContext.projects.map((project) => (
@@ -1074,7 +1110,7 @@ export function AiAssistantPage() {
                               )}
                             </button>
                           </div>
-                          <div className="break-words px-4 py-3.5 text-[13.5px] leading-6 text-slate-700 sm:px-5 sm:py-4 sm:text-sm dark:text-slate-200">
+                          <div className="overflow-x-auto break-words px-4 py-3.5 text-[13.5px] leading-6 text-slate-700 sm:px-5 sm:py-4 sm:text-sm dark:text-slate-200">
                             {renderAssistantContent(message.content)}
                           </div>
                         </div>
@@ -1113,7 +1149,7 @@ export function AiAssistantPage() {
           </div>
 
           {/* Bottom Composer */}
-          <div className="shrink-0 border-t border-slate-200/80 bg-white px-3 py-2.5 sm:px-4 sm:py-3 dark:border-white/[0.08] dark:bg-[#0A0A0D]">
+          <div className="shrink-0 border-t border-slate-200/80 bg-white px-3 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-3 dark:border-white/[0.08] dark:bg-[#0A0A0D]">
             {!feedEntries.length && (
               <div className="mb-2 flex flex-wrap items-center gap-1.5">
                 {modes.map((item) => (
@@ -1141,6 +1177,7 @@ export function AiAssistantPage() {
                 Message RoleSphere AI
               </label>
               <textarea
+                ref={composerRef}
                 id="assistant-message"
                 rows={1}
                 maxLength={4000}

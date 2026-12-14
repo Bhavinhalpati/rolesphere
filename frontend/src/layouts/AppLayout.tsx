@@ -29,10 +29,20 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { HelpGuideMenu } from '../components/HelpGuideMenu'
 import { NotificationCenter } from '../components/NotificationCenter'
+import { QuickJumpPalette } from '../components/QuickJumpPalette'
+import { SpotlightTour } from '../components/SpotlightTour'
 import { useAuth } from '../contexts/useAuth'
 import { useTheme } from '../contexts/useTheme'
 import { getAiRolePolicySummary } from '../lib/aiGuardrails'
+import {
+  hasCompletedTour,
+  markTourCompleted,
+  OPEN_QUICK_JUMP_EVENT,
+  recordOnboardingAction,
+  setChecklistDismissed,
+} from '../lib/onboarding'
 import { getRoleName, hasPermission, normalizeRole } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import type { ProjectStatus } from '../types'
@@ -77,7 +87,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
   })
   const [sidebarTooltip, setSidebarTooltip] = useState<SidebarTooltipState | null>(null)
   const [commandOpen, setCommandOpen] = useState(false)
-  const [commandQuery, setCommandQuery] = useState('')
+  const [tourMode, setTourMode] = useState<'auto' | 'replay' | 'closed'>('auto')
   const [favoriteProjects, setFavoriteProjects] = useState<QuickProject[]>([])
   const [guardrailPinned, setGuardrailPinned] = useState(false)
   const [guardrailHovered, setGuardrailHovered] = useState(false)
@@ -143,14 +153,6 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
     [navigationSections],
   )
 
-  const filteredCommandItems = useMemo(() => {
-    const query = commandQuery.trim().toLowerCase()
-    if (!query) return commandItems
-    return commandItems.filter(
-      (item) => item.label.toLowerCase().includes(query) || item.category.toLowerCase().includes(query),
-    )
-  }, [commandItems, commandQuery])
-
   useEffect(() => {
     if (!profile?.id || !hasPermission(profile, 'projects.view')) return
     let active = true
@@ -198,14 +200,41 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        setCommandOpen((prev) => !prev)
+        setCommandOpen((prev) => {
+          const next = !prev
+          if (next) recordOnboardingAction(profile?.id, 'usedQuickJump')
+          return next
+        })
       } else if (event.key === 'Escape') {
         setCommandOpen(false)
+        setMobileOpen(false)
       }
     }
+    const onOpenQuickJump = () => {
+      recordOnboardingAction(profile?.id, 'usedQuickJump')
+      setCommandOpen(true)
+    }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+    window.addEventListener(OPEN_QUICK_JUMP_EVENT, onOpenQuickJump)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener(OPEN_QUICK_JUMP_EVENT, onOpenQuickJump)
+    }
+  }, [profile?.id])
+
+  useEffect(() => {
+    if (!profile?.id) return
+    const routeActionMap: Record<string, Parameters<typeof recordOnboardingAction>[1]> = {
+      '/projects': 'visitedProjects',
+      '/tasks': 'visitedTasks',
+      '/chat': 'visitedChat',
+      '/assistant': 'visitedAssistant',
+      '/users': 'visitedUsers',
+      '/roles': 'visitedRoles',
+    }
+    const action = routeActionMap[location.pathname]
+    if (action) recordOnboardingAction(profile.id, action)
+  }, [location.pathname, profile?.id])
 
   const initials =
     profile?.full_name
@@ -235,8 +264,14 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
   }
   const clearRailTooltip = () => setSidebarTooltip(null)
   const openCommand = () => {
-    setCommandQuery('')
+    recordOnboardingAction(profile?.id, 'usedQuickJump')
     setCommandOpen(true)
+  }
+  const tourOpen =
+    Boolean(profile?.id) && (tourMode === 'replay' || (tourMode === 'auto' && !hasCompletedTour(profile?.id)))
+  const finishOrSkipTour = () => {
+    markTourCompleted(profile?.id)
+    setTourMode('closed')
   }
 
   return (
@@ -249,8 +284,8 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
       <aside
         data-obsidian="true"
         aria-label="Primary sidebar"
-        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-white/[0.08] bg-[#070709] py-4 text-slate-300 transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:translate-x-0 ${
-          mobileOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-white/[0.08] bg-[#070709] py-4 text-slate-300 transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none lg:visible lg:translate-x-0 ${
+          mobileOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
         } ${compactDesktop ? 'w-64 lg:w-[72px]' : 'w-64'}`}
       >
         {/* Floating Desktop Expand/Collapse Toggle Button */}
@@ -338,6 +373,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
             <button
               type="button"
               onClick={openCommand}
+              data-tour="quick-jump"
               aria-label="Open quick search command bar"
               className="mt-4 flex w-full items-center justify-between rounded-xl border border-white/[0.08] bg-[#0A0A0D] px-3 py-2 text-xs text-[#94A3B8] transition hover:border-white/[0.16] hover:text-[#F8FAFC]"
             >
@@ -353,6 +389,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
 
           <nav
             data-obsidian="true"
+            data-tour="sidebar-nav"
             aria-label="Primary navigation"
             className={`sidebar-nav mt-5 flex-1 pb-4 ${compactDesktop ? 'space-y-3' : 'space-y-5'}`}
           >
@@ -370,11 +407,19 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
                 )}
 
                 <div className={compactDesktop ? 'flex flex-col items-center gap-1' : 'space-y-0.5'}>
-                  {links.map(({ to, label: linkLabel, icon: Icon }) => (
+                  {links.map(({ to, label: linkLabel, icon: Icon }) => {
+                    const tourTarget =
+                      to === '/projects' || (to === '/tasks' && !hasPermission(profile, 'projects.view'))
+                        ? 'nav-projects-tasks'
+                        : to === '/chat'
+                          ? 'nav-chat'
+                          : undefined
+                    return (
                     <NavLink
                       key={to}
                       to={to}
                       end={to === '/'}
+                      data-tour={tourTarget}
                       onClick={() => {
                         clearRailTooltip()
                         closeMenu()
@@ -414,7 +459,8 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
                         </>
                       )}
                     </NavLink>
-                  ))}
+                    )
+                  })}
                 </div>
               </section>
             ))}
@@ -581,11 +627,11 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
           data-obsidian="true"
           className="app-header sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 text-slate-900 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#050507]/90 dark:text-white"
         >
-          <div className="mx-auto flex h-16 max-w-[1520px] items-center justify-between gap-3 px-4 sm:gap-4 sm:px-7 xl:px-9">
+          <div className="mx-auto flex h-16 max-w-[1520px] items-center justify-between gap-2 px-3 sm:gap-4 sm:px-7 xl:px-9">
             {/* Left: Mobile drawer trigger + Breadcrumb & Greeting */}
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <button
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-slate-200 bg-[#F1F5F9] text-slate-600 transition hover:border-slate-300 hover:text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-white/[0.16] dark:hover:text-white lg:hidden"
+                className="grid h-10 w-10 min-h-[40px] min-w-[40px] shrink-0 place-items-center rounded-xl border border-slate-200 bg-[#F1F5F9] text-slate-600 transition hover:border-slate-300 hover:text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-white/[0.16] dark:hover:text-white lg:hidden"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open navigation"
               >
@@ -593,13 +639,13 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
               </button>
 
               <div className="flex min-w-0 items-center gap-2">
-                <div className="hidden items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 sm:flex">
+                <div className="hidden items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 md:flex">
                   <span className="font-medium text-slate-600 dark:text-slate-400">Workspace</span>
                   <span aria-hidden="true" className="text-slate-500 dark:text-slate-400">/</span>
-                  <span className="font-semibold text-slate-900 dark:text-white">{currentRouteTitle}</span>
+                  <span className="max-w-[140px] truncate font-semibold text-slate-900 dark:text-white md:max-w-none">{currentRouteTitle}</span>
                 </div>
                 <span className="hidden h-3.5 w-px bg-[#E2E8F0] dark:bg-white/[0.08] md:block" aria-hidden="true" />
-                <p className="truncate text-xs text-slate-600 dark:text-slate-400 md:block">
+                <p className="max-w-[120px] truncate text-xs text-slate-600 dark:text-slate-400 sm:max-w-none">
                   Welcome back, <span className="font-semibold text-slate-900 dark:text-white">{firstName}</span>
                 </p>
               </div>
@@ -609,6 +655,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
             <button
               type="button"
               onClick={openCommand}
+              data-tour="quick-jump"
               aria-label="Open quick search command bar"
               className="hidden h-9 w-full max-w-xs items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#F1F5F9] px-3 text-xs text-slate-600 transition hover:border-slate-300 hover:text-slate-900 active:scale-[0.98] motion-reduce:active:scale-100 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-white/[0.18] dark:hover:text-white md:flex lg:max-w-sm"
             >
@@ -622,12 +669,12 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
             </button>
 
             {/* Right: AI Guardrail Enforced Pill + White CTA + Utilities */}
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={openCommand}
                 aria-label="Search workspace"
-                className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-[#F1F5F9] text-slate-600 transition hover:border-slate-300 hover:text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-white/[0.16] dark:hover:text-white md:hidden"
+                className="grid h-10 w-10 min-h-[40px] min-w-[40px] place-items-center rounded-xl border border-slate-200 bg-[#F1F5F9] text-slate-600 transition hover:border-slate-300 hover:text-slate-900 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-white/[0.16] dark:hover:text-white md:hidden"
               >
                 <Search size={15} />
               </button>
@@ -641,11 +688,12 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
               >
                 <button
                   type="button"
+                  data-tour="ai-guardrail"
                   aria-label="Toggle AI Guardrail scope summary"
                   aria-expanded={guardrailPinned || guardrailHovered}
                   aria-haspopup="dialog"
                   onClick={() => setGuardrailPinned((prev) => !prev)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-2.5 text-[11px] font-semibold text-emerald-700 transition hover:border-emerald-500/40 hover:bg-emerald-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:text-emerald-300 dark:hover:border-emerald-400/40"
+                  className="inline-flex h-10 min-h-[40px] items-center gap-1.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-2.5 text-[11px] font-semibold text-emerald-700 transition hover:border-emerald-500/40 hover:bg-emerald-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:text-emerald-300 dark:hover:border-emerald-400/40"
                 >
                   <span className="relative flex h-1.5 w-1.5">
                     <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
@@ -659,7 +707,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
                   <div
                     role="dialog"
                     aria-label="AI Guardrail scope summary"
-                    className="absolute right-0 top-11 z-50 w-[320px] rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.18)] dark:border-white/[0.1] dark:bg-[#0A0A0D] dark:text-white dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.85)]"
+                    className="absolute right-0 top-12 z-50 w-[min(92vw,320px)] rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-[0_24px_60px_-15px_rgba(0,0,0,0.18)] dark:border-white/[0.1] dark:bg-[#0A0A0D] dark:text-white dark:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.85)]"
                   >
                     <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2.5 dark:border-white/[0.08]">
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-white">
@@ -696,7 +744,8 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
               {normalizedRole === 'admin' && (
                 <Link
                   to="/projects"
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] px-3 text-xs font-semibold text-white shadow-[0_0_24px_-6px_rgba(15,23,42,0.25)] transition hover:bg-slate-800 active:scale-[0.98] dark:bg-white dark:text-[#050507] dark:shadow-[0_0_24px_-6px_rgba(255,255,255,0.4)] dark:hover:bg-[#E2E8F0]"
+                  aria-label="Create new project"
+                  className="inline-flex h-10 min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#0F172A] px-2.5 text-xs font-semibold text-white shadow-[0_0_24px_-6px_rgba(15,23,42,0.25)] transition hover:bg-slate-800 active:scale-[0.98] sm:px-3 dark:bg-white dark:text-[#050507] dark:shadow-[0_0_24px_-6px_rgba(255,255,255,0.4)] dark:hover:bg-[#E2E8F0]"
                 >
                   <Plus size={14} strokeWidth={2.5} />
                   <span className="hidden sm:inline">New project</span>
@@ -709,19 +758,28 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
                 aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
                 aria-pressed={theme === 'dark'}
                 title={`Subpage theme: ${theme} (click to switch)`}
-                className="grid h-9 w-9 place-items-center rounded-xl border border-slate-200 bg-[#F1F5F9] text-slate-600 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-white/[0.16] dark:hover:text-white"
+                className="grid h-10 w-10 min-h-[40px] min-w-[40px] place-items-center rounded-xl border border-slate-200 bg-[#F1F5F9] text-slate-600 transition hover:border-slate-300 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-white/[0.16] dark:hover:text-white"
               >
                 {theme === 'light' ? <Moon aria-hidden="true" size={15} /> : <Sun aria-hidden="true" size={15} />}
               </button>
 
               <NotificationCenter />
 
+              <HelpGuideMenu
+                profile={profile}
+                onReplayTour={() => setTourMode('replay')}
+                onShowChecklist={() => {
+                  setChecklistDismissed(profile?.id, false)
+                  if (location.pathname !== '/') navigate('/')
+                }}
+              />
+
               <div aria-hidden="true" className="mx-0.5 hidden h-6 w-px bg-[#E2E8F0] dark:bg-white/[0.08] sm:block" />
 
               <NavLink
                 to="/profile"
                 aria-label={`Open profile settings for ${profileName}`}
-                className="group flex items-center gap-2 rounded-xl border border-transparent px-1.5 py-1 transition hover:border-slate-200 hover:bg-[#F1F5F9] dark:hover:border-white/[0.08] dark:hover:bg-white/[0.04]"
+                className="group flex min-h-[40px] min-w-[40px] items-center justify-center gap-2 rounded-xl border border-transparent px-1 py-1 transition hover:border-slate-200 hover:bg-[#F1F5F9] xl:justify-start xl:px-1.5 dark:hover:border-white/[0.08] dark:hover:bg-white/[0.04]"
               >
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-indigo-300/70 bg-indigo-50 text-[11px] font-bold text-indigo-700 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-200">
                   {initials}
@@ -739,72 +797,27 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
 
         <main
           data-obsidian-canvas="true"
-          className="app-content mx-auto max-w-[1520px] bg-[#F8FAFC] px-4 py-6 text-slate-900 sm:px-7 sm:py-7 xl:px-9 dark:bg-[#050507] dark:text-white"
+          className="app-content mx-auto max-w-[1520px] bg-[#F8FAFC] px-3.5 py-4 text-slate-900 sm:px-7 sm:py-7 xl:px-9 dark:bg-[#050507] dark:text-white"
         >
           {children ?? <Outlet />}
         </main>
       </div>
 
-      {/* Quick Command Bar Modal */}
-      {commandOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Quick workspace navigation"
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-20 backdrop-blur-sm"
-          onMouseDown={(event) => event.target === event.currentTarget && setCommandOpen(false)}
-        >
-          <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-[#FFFFFF] text-slate-900 shadow-[0_24px_80px_-15px_rgba(0,0,0,0.18)] dark:border-white/[0.1] dark:bg-[#0A0A0D] dark:text-white dark:shadow-[0_24px_80px_-15px_rgba(0,0,0,0.9)]">
-            <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3 dark:border-white/[0.08]">
-              <Search size={15} className="shrink-0 text-slate-500" />
-              <input
-                autoFocus
-                type="text"
-                value={commandQuery}
-                onChange={(event) => setCommandQuery(event.target.value)}
-                placeholder="Jump to projects, tasks, members, or AI assistant..."
-                className="w-full bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-500 dark:text-white"
-              />
-              <button
-                type="button"
-                onClick={() => setCommandOpen(false)}
-                aria-label="Close quick search"
-                className="rounded-lg border border-slate-200 bg-[#F1F5F9] px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600 hover:text-slate-900 dark:border-white/[0.1] dark:bg-[#050507] dark:text-slate-400 dark:hover:text-white"
-              >
-                ESC
-              </button>
-            </div>
-            <div className="max-h-72 overflow-y-auto p-2">
-              {filteredCommandItems.length ? (
-                filteredCommandItems.map(({ to, label, category, icon: Icon }) => (
-                  <button
-                    key={to}
-                    type="button"
-                    onClick={() => {
-                      setCommandOpen(false)
-                      navigate(to)
-                    }}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition hover:bg-[#F1F5F9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 dark:hover:bg-white/[0.05]"
-                  >
-                    <span className="flex items-center gap-3 font-medium text-slate-900 dark:text-white">
-                      <span className="grid h-8 w-8 place-items-center rounded-lg border border-white/[0.08] bg-[#050507] text-indigo-300">
-                        <Icon size={14} />
-                      </span>
-                      {label}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-                      {category}
-                      <ArrowRight size={12} />
-                    </span>
-                  </button>
-                ))
-              ) : (
-                <p className="px-4 py-8 text-center text-xs text-slate-500 dark:text-slate-400">No matching workspace views.</p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Unified RBAC-Aware Global Quick Jump Palette (Ctrl/Cmd + K) */}
+      <QuickJumpPalette
+        open={commandOpen}
+        onClose={() => setCommandOpen(false)}
+        profile={profile}
+        pageItems={commandItems}
+      />
+
+      {/* Role-Aware First-Login Interactive Spotlight Tour */}
+      <SpotlightTour
+        open={tourOpen}
+        profile={profile}
+        onComplete={finishOrSkipTour}
+        onSkip={finishOrSkipTour}
+      />
     </div>
   )
 }

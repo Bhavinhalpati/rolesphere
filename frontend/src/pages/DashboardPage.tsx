@@ -21,6 +21,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
+import { GettingStartedChecklist } from '../components/GettingStartedChecklist'
 import { useAuth } from '../contexts/useAuth'
 import { getAiRolePolicySummary } from '../lib/aiGuardrails'
 import { getRoleName, hasPermission, normalizeRole } from '../lib/permissions'
@@ -214,9 +215,9 @@ export function DashboardSkeleton() {
       </div>
 
       {/* 6-Column KPI Telemetry Strip Skeleton (Reserved Space) */}
-      <div className="grid grid-cols-2 divide-y divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/90 bg-white dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-[#0A0A0D] sm:grid-cols-3 sm:divide-x xl:grid-cols-6 xl:divide-y-0">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
         {Array.from({ length: 6 }, (_, idx) => (
-          <div key={idx} className="flex min-h-[116px] flex-col justify-between p-4">
+          <div key={idx} className="flex min-h-[116px] flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3.5 sm:p-4 dark:border-white/[0.08] dark:bg-[#0A0A0D]">
             <div className="h-3.5 w-20 animate-pulse rounded bg-slate-200/70 dark:bg-white/[0.08]" />
             <div className="h-7 w-12 animate-pulse rounded bg-slate-200/80 dark:bg-white/[0.1]" />
             <div className="h-3 w-full animate-pulse rounded bg-slate-200/60 dark:bg-white/[0.06]" />
@@ -723,15 +724,23 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* 1. Executive Telemetry Strip (Compact 6-Column Dark Hairline KPI Row) */}
+      {/* Dismissible Role-Aware Quick Start Checklist */}
+      <GettingStartedChecklist
+        profile={profile}
+        userCount={users.length}
+        projectCount={projects.length}
+        completedTaskCount={completed}
+      />
+
+      {/* 1. Executive Telemetry Strip (Responsive 2 -> 3 -> 6 Column KPI Cards) */}
       <section aria-label="Workspace telemetry" className="teamflow-fade-rise">
-        <div className="grid grid-cols-2 divide-y divide-slate-200/80 dark:divide-white/[0.06] overflow-hidden rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0A0A0D] sm:grid-cols-3 sm:divide-x xl:grid-cols-6 xl:divide-y-0">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
           {telemetryMetrics.map((metric) => {
             const MetricIcon = metric.icon
             return (
               <div
                 key={metric.title}
-                className="group flex flex-col justify-between p-4 transition-colors hover:bg-[#F1F5F9]/70 dark:hover:bg-white/[0.02]"
+                className="group flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3.5 transition-colors hover:border-slate-300 hover:bg-[#F1F5F9]/70 sm:p-4 dark:border-white/[0.08] dark:bg-[#0A0A0D] dark:hover:border-white/[0.16] dark:hover:bg-white/[0.02]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">{metric.title}</span>
@@ -791,7 +800,8 @@ export function DashboardPage() {
         </div>
 
         {timelineProjects.length > 0 ? (
-          <div className="relative px-4 pb-5 pt-3 sm:px-5">
+          <div className="overflow-x-auto px-4 pb-5 pt-3 sm:px-5">
+            <div className="relative min-w-[540px]">
             {/* Sprint Header Row */}
             <div className="grid grid-cols-4 border-b border-slate-200/80 dark:border-white/[0.06] pb-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
               {SPRINT_COLUMNS.map((column) => (
@@ -936,6 +946,7 @@ export function DashboardPage() {
                   </div>
                 )
               })}
+            </div>
             </div>
           </div>
         ) : (

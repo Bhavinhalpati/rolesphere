@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { PublicFooter } from '../components/PublicDocumentLayout'
 import { THEME_STORAGE_KEY } from '../contexts/theme-context'
 
 type WorkspaceRoleId = 'admin' | 'manager' | 'developer'
@@ -626,43 +627,6 @@ const TESTIMONIALS = [
 const TESTIMONIAL_VISIBLE_COUNT = 3
 const TESTIMONIAL_DOT_COUNT = 4
 
-const FOOTER_COLUMNS = [
-  {
-    heading: 'Product',
-    links: [
-      { label: 'Workspace Showcase', href: '#workspace-showcase', isRoute: false },
-      { label: 'Security Bento', href: '#features', isRoute: false },
-      { label: 'Team Telemetry', href: '#telemetry', isRoute: false },
-      { label: 'Customers', href: '#customers', isRoute: false },
-    ],
-  },
-  {
-    heading: 'Governance',
-    links: [
-      { label: 'Granular RBAC', href: '#workspace-showcase', isRoute: false },
-      { label: 'AI Intent Guardrails', href: '#features', isRoute: false },
-      { label: 'Audit Trail', href: '#features', isRoute: false },
-      { label: 'Workload Balancing', href: '#telemetry', isRoute: false },
-    ],
-  },
-  {
-    heading: 'Workspace',
-    links: [
-      { label: 'Create Account', href: '/register', isRoute: true },
-      { label: 'Sign In', href: '/login', isRoute: true },
-      { label: 'Reset Password', href: '/forgot-password', isRoute: true },
-    ],
-  },
-  {
-    heading: 'Security',
-    links: [
-      { label: 'Access Policies', href: '#workspace-showcase', isRoute: false },
-      { label: 'Zero-Leakage Context', href: '#features', isRoute: false },
-      { label: 'Audit Verification', href: '#telemetry', isRoute: false },
-    ],
-  },
-]
-
 function usePrefersReducedMotion() {
   const [reduced, setReduced] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -1201,164 +1165,182 @@ function HeroGlobeCanvas({ reducedMotion }: { reducedMotion: boolean }) {
         }
       }
 
-      // 4 Outer Corner Mini-Globes + Live Bidirectional Data Streams (Desktop >= 900px)
-      if (width >= 900) {
-        const podRadius = Math.min(72, Math.max(54, width * 0.05))
-        const horizontalSpan = Math.min(width * 0.39, 540)
-        const verticalOffsetTop = Math.max(podRadius + 46, height * 0.21)
-        const verticalOffsetBottom = Math.min(height - podRadius - 42, height * 0.79)
+      // 4 Outer Corner Mini-Globes + Live Bidirectional Data Streams (All Viewports)
+      const isCompact = width < 640
+      const isTablet = width >= 640 && width < 900
+      const podRadius = isCompact
+        ? Math.min(34, Math.max(24, width * 0.075))
+        : isTablet
+          ? Math.min(50, Math.max(38, width * 0.06))
+          : Math.min(72, Math.max(54, width * 0.05))
+      const horizontalSpan = isCompact
+        ? Math.max(96, width * 0.5 - Math.max(52, podRadius + 24))
+        : isTablet
+          ? Math.min(width * 0.41, width * 0.5 - podRadius - 26)
+          : Math.min(width * 0.39, 540)
+      const verticalOffsetTop = isCompact
+        ? podRadius + 22
+        : isTablet
+          ? Math.max(podRadius + 30, height * 0.14)
+          : Math.max(podRadius + 46, height * 0.21)
+      const verticalOffsetBottom = isCompact
+        ? height - podRadius - 34
+        : isTablet
+          ? Math.min(height - podRadius - 38, height * 0.86)
+          : Math.min(height - podRadius - 42, height * 0.79)
+      const archCurveOffset = isCompact ? 18 : isTablet ? 32 : 48
+      const podDotScale = Math.min(1, Math.max(0.55, podRadius / 56))
 
-        for (const pod of cornerPods) {
-          const podX = width * 0.5 + pod.sideX * horizontalSpan + m.x * 7 * pod.sideX
-          const podY = (pod.sideY < 0 ? verticalOffsetTop : verticalOffsetBottom) + m.y * 5 * pod.sideY
+      for (const pod of cornerPods) {
+        const podX = width * 0.5 + pod.sideX * horizontalSpan + m.x * (isCompact ? 3 : 7) * pod.sideX
+        const podY = (pod.sideY < 0 ? verticalOffsetTop : verticalOffsetBottom) + m.y * (isCompact ? 3 : 5) * pod.sideY
 
-          // Curved connection line from corner mini-globe inner flank to central Earth perimeter
-          const dx = centerX - podX
-          const dy = centerY - podY
-          const dist = Math.hypot(dx, dy) || 1
-          const ux = dx / dist
-          const uy = dy / dist
+        // Curved connection line from corner mini-globe inner flank to central Earth perimeter
+        const dx = centerX - podX
+        const dy = centerY - podY
+        const dist = Math.hypot(dx, dy) || 1
+        const ux = dx / dist
+        const uy = dy / dist
 
-          const startX = podX + ux * (podRadius + 4)
-          const startY = podY + uy * (podRadius + 4)
-          const endX = centerX - ux * (radius * 0.94)
-          const endY = centerY - uy * (radius * 0.94)
+        const startX = podX + ux * (podRadius + 4)
+        const startY = podY + uy * (podRadius + 4)
+        const endX = centerX - ux * (radius * 0.94)
+        const endY = centerY - uy * (radius * 0.94)
 
-          // Arch curve away from center text toward outer vertical rim cleanly
-          const midX = (startX + endX) * 0.5
-          const midY = (startY + endY) * 0.5
-          const perpX = -uy * pod.sideX * pod.sideY * 48
-          const perpY = ux * pod.sideX * pod.sideY * 48
-          const ctrlX = midX + perpX
-          const ctrlY = midY + perpY
+        // Arch curve away from center text toward outer vertical rim cleanly
+        const midX = (startX + endX) * 0.5
+        const midY = (startY + endY) * 0.5
+        const perpX = -uy * pod.sideX * pod.sideY * archCurveOffset
+        const perpY = ux * pod.sideX * pod.sideY * archCurveOffset
+        const ctrlX = midX + perpX
+        const ctrlY = midY + perpY
 
+        ctx.beginPath()
+        ctx.moveTo(startX, startY)
+        ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY)
+        ctx.strokeStyle = isCompact ? 'rgba(99, 102, 241, 0.20)' : 'rgba(99, 102, 241, 0.22)'
+        ctx.lineWidth = isCompact ? 1 : 1.25
+        ctx.stroke()
+
+        // Dual bidirectional animated light packets traveling back and forth along the stream
+        const cycle = (elapsed * pod.packetSpeed + pod.phase) % 2
+        const pingPongT = cycle <= 1 ? cycle : 2 - cycle
+        const invT = 1 - pingPongT
+        const packetX = invT * invT * startX + 2 * invT * pingPongT * ctrlX + pingPongT * pingPongT * endX
+        const packetY = invT * invT * startY + 2 * invT * pingPongT * ctrlY + pingPongT * pingPongT * endY
+
+        ctx.beginPath()
+        ctx.arc(packetX, packetY, isCompact ? 4 : 5.5, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(79, 70, 229, 0.22)'
+        ctx.fill()
+
+        ctx.beginPath()
+        ctx.arc(packetX, packetY, isCompact ? 1.8 : 2.5, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(79, 70, 229, 0.90)'
+        ctx.fill()
+
+        // Subtle ambient glow & pulsing outer orbital ring around corner mini-globe
+        const podGlow = ctx.createRadialGradient(podX, podY, podRadius * 0.15, podX, podY, podRadius * 1.45)
+        podGlow.addColorStop(0, 'rgba(79, 70, 229, 0.12)')
+        podGlow.addColorStop(1, 'rgba(250, 250, 252, 0)')
+        ctx.fillStyle = podGlow
+        ctx.beginPath()
+        ctx.arc(podX, podY, podRadius * 1.45, 0, Math.PI * 2)
+        ctx.fill()
+
+        const pulseScale = 1.11 + Math.sin(elapsed * 2.2 + pod.phase * Math.PI * 2) * 0.035
+        ctx.beginPath()
+        ctx.arc(podX, podY, podRadius * pulseScale, 0, Math.PI * 2)
+        ctx.strokeStyle = 'rgba(79, 70, 229, 0.18)'
+        ctx.lineWidth = 1
+        ctx.stroke()
+
+        ctx.beginPath()
+        ctx.arc(podX, podY, podRadius, 0, Math.PI * 2)
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)'
+        ctx.lineWidth = 1
+        ctx.stroke()
+
+        // Rotate and paint 3D depth-sorted dots on the corner mini-globe
+        const podYaw = elapsed * pod.spinSpeed + m.x * 0.45 + pod.phase * 4
+        const podPitch = pod.tiltRad + m.y * 0.22
+        const podRoll = pod.rollRad
+        const pSinYaw = Math.sin(podYaw)
+        const pCosYaw = Math.cos(podYaw)
+        const pSinPitch = Math.sin(podPitch)
+        const pCosPitch = Math.cos(podPitch)
+        const pSinRoll = Math.sin(podRoll)
+        const pCosRoll = Math.cos(podRoll)
+
+        const projectedMini = miniSpherePoints
+          .map((pt) => {
+            const proj = projectPoint(
+              pt.x,
+              pt.y,
+              pt.z,
+              pSinYaw,
+              pCosYaw,
+              pSinPitch,
+              pCosPitch,
+              pSinRoll,
+              pCosRoll,
+              podRadius,
+              420,
+              podX,
+              podY,
+            )
+            return { ...proj, size: pt.size, isIndigo: pt.isIndigo }
+          })
+          .sort((a, b) => a.zNorm - b.zNorm)
+
+        for (const dot of projectedMini) {
+          const depth = Math.max(0, Math.min(1, (dot.zNorm + 1) * 0.5))
+          const rDot = dot.size * (0.58 + depth * 0.65) * dot.scale * podDotScale
           ctx.beginPath()
-          ctx.moveTo(startX, startY)
-          ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY)
-          ctx.strokeStyle = 'rgba(99, 102, 241, 0.22)'
-          ctx.lineWidth = 1.25
-          ctx.stroke()
-
-          // Dual bidirectional animated light packets traveling back and forth along the stream
-          const cycle = (elapsed * pod.packetSpeed + pod.phase) % 2
-          const pingPongT = cycle <= 1 ? cycle : 2 - cycle
-          const invT = 1 - pingPongT
-          const packetX = invT * invT * startX + 2 * invT * pingPongT * ctrlX + pingPongT * pingPongT * endX
-          const packetY = invT * invT * startY + 2 * invT * pingPongT * ctrlY + pingPongT * pingPongT * endY
-
-          ctx.beginPath()
-          ctx.arc(packetX, packetY, 5.5, 0, Math.PI * 2)
-          ctx.fillStyle = 'rgba(79, 70, 229, 0.22)'
-          ctx.fill()
-
-          ctx.beginPath()
-          ctx.arc(packetX, packetY, 2.5, 0, Math.PI * 2)
-          ctx.fillStyle = 'rgba(79, 70, 229, 0.90)'
-          ctx.fill()
-
-          // Subtle ambient glow & pulsing outer orbital ring around corner mini-globe
-          const podGlow = ctx.createRadialGradient(podX, podY, podRadius * 0.15, podX, podY, podRadius * 1.45)
-          podGlow.addColorStop(0, 'rgba(79, 70, 229, 0.12)')
-          podGlow.addColorStop(1, 'rgba(250, 250, 252, 0)')
-          ctx.fillStyle = podGlow
-          ctx.beginPath()
-          ctx.arc(podX, podY, podRadius * 1.45, 0, Math.PI * 2)
-          ctx.fill()
-
-          const pulseScale = 1.11 + Math.sin(elapsed * 2.2 + pod.phase * Math.PI * 2) * 0.035
-          ctx.beginPath()
-          ctx.arc(podX, podY, podRadius * pulseScale, 0, Math.PI * 2)
-          ctx.strokeStyle = 'rgba(79, 70, 229, 0.18)'
-          ctx.lineWidth = 1
-          ctx.stroke()
-
-          ctx.beginPath()
-          ctx.arc(podX, podY, podRadius, 0, Math.PI * 2)
-          ctx.strokeStyle = 'rgba(15, 23, 42, 0.08)'
-          ctx.lineWidth = 1
-          ctx.stroke()
-
-          // Rotate and paint 3D depth-sorted dots on the corner mini-globe
-          const podYaw = elapsed * pod.spinSpeed + m.x * 0.45 + pod.phase * 4
-          const podPitch = pod.tiltRad + m.y * 0.22
-          const podRoll = pod.rollRad
-          const pSinYaw = Math.sin(podYaw)
-          const pCosYaw = Math.cos(podYaw)
-          const pSinPitch = Math.sin(podPitch)
-          const pCosPitch = Math.cos(podPitch)
-          const pSinRoll = Math.sin(podRoll)
-          const pCosRoll = Math.cos(podRoll)
-
-          const projectedMini = miniSpherePoints
-            .map((pt) => {
-              const proj = projectPoint(
-                pt.x,
-                pt.y,
-                pt.z,
-                pSinYaw,
-                pCosYaw,
-                pSinPitch,
-                pCosPitch,
-                pSinRoll,
-                pCosRoll,
-                podRadius,
-                420,
-                podX,
-                podY,
-              )
-              return { ...proj, size: pt.size, isIndigo: pt.isIndigo }
-            })
-            .sort((a, b) => a.zNorm - b.zNorm)
-
-          for (const dot of projectedMini) {
-            const depth = Math.max(0, Math.min(1, (dot.zNorm + 1) * 0.5))
-            const rDot = dot.size * (0.58 + depth * 0.65) * dot.scale
-            ctx.beginPath()
-            ctx.arc(dot.sx, dot.sy, rDot, 0, Math.PI * 2)
-            if (dot.isIndigo) {
-              const alpha = 0.14 + Math.pow(depth, 1.45) * 0.68
-              ctx.fillStyle = `rgba(79, 70, 229, ${Math.min(0.8, alpha).toFixed(3)})`
-            } else {
-              const alpha = 0.08 + Math.pow(depth, 1.4) * 0.42
-              ctx.fillStyle = `rgba(15, 23, 42, ${alpha.toFixed(3)})`
-            }
-            ctx.fill()
+          ctx.arc(dot.sx, dot.sy, rDot, 0, Math.PI * 2)
+          if (dot.isIndigo) {
+            const alpha = 0.14 + Math.pow(depth, 1.45) * 0.68
+            ctx.fillStyle = `rgba(79, 70, 229, ${Math.min(0.8, alpha).toFixed(3)})`
+          } else {
+            const alpha = 0.08 + Math.pow(depth, 1.4) * 0.42
+            ctx.fillStyle = `rgba(15, 23, 42, ${alpha.toFixed(3)})`
           }
-
-          // Minimal floating pill badge directly beneath corner mini-globe
-          ctx.font = '600 10.5px "Segoe UI", system-ui, sans-serif'
-          const textWidth = ctx.measureText(pod.label).width
-          const pillW = textWidth + 24
-          const pillH = 20
-          const pillX = podX - pillW * 0.5
-          const pillY = podY + podRadius + 10
-          const pillR = 10
-
-          ctx.beginPath()
-          ctx.moveTo(pillX + pillR, pillY)
-          ctx.lineTo(pillX + pillW - pillR, pillY)
-          ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + pillR)
-          ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - pillR, pillY + pillH)
-          ctx.lineTo(pillX + pillR, pillY + pillH)
-          ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillR)
-          ctx.quadraticCurveTo(pillX, pillY, pillX + pillR, pillY)
-          ctx.closePath()
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.90)'
           ctx.fill()
-          ctx.strokeStyle = 'rgba(15, 23, 42, 0.10)'
-          ctx.lineWidth = 1
-          ctx.stroke()
-
-          // Active green/indigo indicator dot inside pill
-          ctx.beginPath()
-          ctx.arc(pillX + 9, pillY + pillH * 0.5, 2.4, 0, Math.PI * 2)
-          ctx.fillStyle = 'rgba(79, 70, 229, 0.90)'
-          ctx.fill()
-
-          ctx.fillStyle = '#0F172A'
-          ctx.textBaseline = 'middle'
-          ctx.fillText(pod.label, pillX + 16, pillY + pillH * 0.5 + 0.5)
         }
+
+        // Minimal floating pill badge directly beneath corner mini-globe
+        ctx.font = isCompact ? '600 9px "Segoe UI", system-ui, sans-serif' : '600 10.5px "Segoe UI", system-ui, sans-serif'
+        const textWidth = ctx.measureText(pod.label).width
+        const pillW = textWidth + (isCompact ? 18 : 24)
+        const pillH = isCompact ? 17 : 20
+        const pillX = Math.min(Math.max(8, podX - pillW * 0.5), Math.max(8, width - pillW - 8))
+        const pillY = podY + podRadius + (isCompact ? 7 : 10)
+        const pillR = pillH * 0.5
+
+        ctx.beginPath()
+        ctx.moveTo(pillX + pillR, pillY)
+        ctx.lineTo(pillX + pillW - pillR, pillY)
+        ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + pillR)
+        ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - pillR, pillY + pillH)
+        ctx.lineTo(pillX + pillR, pillY + pillH)
+        ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillR)
+        ctx.quadraticCurveTo(pillX, pillY, pillX + pillR, pillY)
+        ctx.closePath()
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.90)'
+        ctx.fill()
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.10)'
+        ctx.lineWidth = 1
+        ctx.stroke()
+
+        // Active green/indigo indicator dot inside pill
+        ctx.beginPath()
+        ctx.arc(pillX + (isCompact ? 7.5 : 9), pillY + pillH * 0.5, isCompact ? 2 : 2.4, 0, Math.PI * 2)
+        ctx.fillStyle = 'rgba(79, 70, 229, 0.90)'
+        ctx.fill()
+
+        ctx.fillStyle = '#0F172A'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(pod.label, pillX + (isCompact ? 13 : 16), pillY + pillH * 0.5 + 0.5)
       }
     }
 
@@ -1575,7 +1557,6 @@ function BottomBeamCanvas({ reducedMotion }: { reducedMotion: boolean }) {
 
 export function HomePage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [currentYear] = useState(() => new Date().getFullYear())
   const [isScrolled, setIsScrolled] = useState(false)
 
   // Interactive Section 2 Console State
@@ -1762,7 +1743,7 @@ export function HomePage() {
 
       {/* Section 1: Crisp Light Centered Editorial Hero + 3D Rotating Dotted Globe Canvas */}
       <main>
-      <section className="relative isolate flex min-h-[580px] flex-col justify-center overflow-hidden px-5 py-20 sm:min-h-[650px] sm:px-8 sm:py-28 lg:px-10">
+      <section className="relative isolate flex min-h-[580px] flex-col items-center justify-center overflow-hidden px-4 py-20 sm:min-h-[650px] sm:px-8 sm:py-28 lg:px-10">
         <HeroGlobeCanvas reducedMotion={reducedMotion} />
 
         {/* Soft center white halo behind H1/subtitle for crisp typography contrast over the 3D globe */}
@@ -1771,18 +1752,18 @@ export function HomePage() {
           className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle,rgba(255,255,255,0.88)_0%,rgba(255,255,255,0.45)_55%,transparent_100%)]"
         />
 
-        <div className="teamflow-hero-stagger relative z-10 mx-auto max-w-4xl text-center will-change-transform">
-          <h1 className="mx-auto max-w-3xl bg-gradient-to-b from-[#0F172A] via-[#0F172A] to-slate-600 bg-clip-text text-4xl font-semibold leading-[1.06] tracking-[-0.045em] text-transparent sm:text-6xl lg:text-[4.15rem]">
+        <div className="teamflow-hero-stagger relative z-10 mx-auto flex w-full max-w-md flex-col items-center justify-center px-4 pt-14 text-center will-change-transform sm:max-w-xl sm:pt-12 lg:max-w-4xl lg:px-0 lg:pt-0">
+          <h1 className="mx-auto max-w-md bg-gradient-to-b from-[#0F172A] via-[#0F172A] to-slate-600 bg-clip-text text-[1.75rem] font-semibold leading-[1.14] tracking-[-0.04em] text-transparent sm:max-w-xl sm:text-5xl sm:leading-[1.08] lg:max-w-3xl lg:text-[4.15rem] lg:leading-[1.06]">
             Role-based project management
-            <br />
+            <br className="hidden sm:inline" />{' '}
             built for focused teams.
           </h1>
 
-          <p className="mx-auto mt-5 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">
+          <p className="mx-auto mt-3.5 max-w-sm text-[13px] leading-5 text-slate-600 sm:mt-4 sm:max-w-lg sm:text-base sm:leading-7 lg:mt-5 lg:max-w-2xl">
             Organize projects, assign or claim tasks by role, track calendars and team workload, collaborate in real-time chat, and query a role-scoped AI assistant.
           </p>
 
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div className="mt-6 flex flex-col items-center justify-center gap-2.5 sm:mt-7 sm:flex-row sm:gap-3 lg:mt-8">
             <Link
               to="/register"
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-5 py-2 text-xs font-semibold text-[#0F172A] shadow-xs backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50"
@@ -2827,55 +2808,7 @@ export function HomePage() {
       </main>
 
       {/* Light 5-Column Enterprise Footer */}
-      <footer className="border-t border-slate-200/80 bg-white">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-10">
-          <div className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-12">
-            {/* Column 1: Brand */}
-            <div className="lg:col-span-4">
-              <Link to="/" aria-label="RoleSphere home" className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
-                <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#0F172A] text-white">
-                  <Workflow size={14} />
-                </span>
-                RoleSphere
-              </Link>
-              <p className="mt-3 max-w-xs text-xs leading-5 text-slate-600">
-                Role-based workspace governance, real-time sprints, and zero-leakage AI built for modern engineering teams.
-              </p>
-              <p className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                All workspace services operational
-              </p>
-            </div>
-
-            {/* Columns 2–5 */}
-            {FOOTER_COLUMNS.map((col) => (
-              <div key={col.heading} className="lg:col-span-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#0F172A]">{col.heading}</p>
-                <ul className="mt-3 space-y-1">
-                  {col.links.map((item) => (
-                    <li key={item.label}>
-                      {item.isRoute ? (
-                        <Link to={item.href} className="inline-flex py-1 text-xs text-slate-600 transition hover:text-[#0F172A]">
-                          {item.label}
-                        </Link>
-                      ) : (
-                        <a href={item.href} className="inline-flex py-1 text-xs text-slate-600 transition hover:text-[#0F172A]">
-                          {item.label}
-                        </a>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200/80 py-6 text-xs text-slate-500 sm:flex-row">
-            <p>© {currentYear} RoleSphere. All rights reserved.</p>
-            <span>AI-Powered RBAC &amp; Project Governance</span>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   )
 }

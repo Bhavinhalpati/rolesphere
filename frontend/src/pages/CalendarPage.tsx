@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowRight, BriefcaseBusiness, CalendarDays, ChevronLeft, ChevronRight, Clock3 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ErrorBanner, inputClass, Loading, StatusPill } from '../components/ui'
 import { supabase } from '../lib/supabase'
 import type { ProjectStatus, TaskStatus } from '../types'
@@ -51,6 +51,7 @@ function getTaskProjectName(project: CalendarTask['project']) {
 }
 
 export function CalendarPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month')
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
@@ -58,6 +59,7 @@ export function CalendarPage() {
   const [projects, setProjects] = useState<CalendarProject[]>([])
   const [projectFilter, setProjectFilter] = useState('')
   const [selectedDate, setSelectedDate] = useState(() => dateKey(new Date()))
+  const [highlightedEventId, setHighlightedEventId] = useState<string | null>(null)
   const [todayKey] = useState(() => dateKey(new Date()))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -100,6 +102,33 @@ export function CalendarPage() {
       active = false
     }
   }, [load])
+
+  const requestedDate = searchParams.get('date')
+  const requestedEventId = searchParams.get('eventId')
+  useEffect(() => {
+    if (!requestedDate || !/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) return
+    const parsed = new Date(`${requestedDate}T00:00:00`)
+    if (Number.isNaN(parsed.getTime())) return
+    // eslint-disable-next-line react/set-state-in-effect -- Deep-link jumps the calendar to the requested date and highlights the matching event.
+    setProjectFilter('')
+    setMonth(new Date(parsed.getFullYear(), parsed.getMonth(), 1))
+    setWeekStart(startOfWeek(parsed))
+    setSelectedDate(requestedDate)
+    if (requestedEventId) setHighlightedEventId(requestedEventId)
+    setSearchParams({}, { replace: true })
+  }, [requestedDate, requestedEventId, setSearchParams])
+
+  useEffect(() => {
+    if (!highlightedEventId) return
+    const raf = window.requestAnimationFrame(() => {
+      document.getElementById(`calendar-event-${highlightedEventId}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    })
+    const timer = window.setTimeout(() => setHighlightedEventId(null), 4500)
+    return () => {
+      window.cancelAnimationFrame(raf)
+      window.clearTimeout(timer)
+    }
+  }, [highlightedEventId, loading])
 
   const applyRangeUpdate = (
     nextMode: 'month' | 'week',
@@ -289,7 +318,7 @@ export function CalendarPage() {
 
           <select
             aria-label="Filter calendar by project"
-            className={`${inputClass} min-w-44 py-2 text-xs sm:w-48`}
+            className={`${inputClass} w-full py-2 text-xs sm:w-48`}
             value={projectFilter}
             onChange={(event) => setProjectFilter(event.target.value)}
           >
@@ -405,8 +434,8 @@ export function CalendarPage() {
                   }}
                   aria-label={`${day.toLocaleDateString()}, ${dayEvents.length} events`}
                   aria-pressed={isSelected}
-                  className={`group flex flex-col px-1.5 py-2 text-left transition hover:bg-indigo-50/35 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 sm:px-2.5 sm:py-2.5 dark:hover:bg-white/[0.05] ${
-                    viewMode === 'week' ? 'min-h-44 sm:min-h-72' : 'min-h-20 sm:min-h-28'
+                  className={`group flex flex-col px-1 py-1.5 text-left transition hover:bg-indigo-50/35 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 sm:px-2.5 sm:py-2.5 dark:hover:bg-white/[0.05] ${
+                    viewMode === 'week' ? 'min-h-36 sm:min-h-72' : 'min-h-16 sm:min-h-28'
                   } ${
                     isSelected
                       ? 'bg-indigo-50/55 text-slate-800 shadow-[inset_0_0_0_1.5px_#6366f1] dark:bg-indigo-950/30 dark:text-white'
@@ -417,7 +446,7 @@ export function CalendarPage() {
                 >
                   <div className="flex w-full items-center justify-between gap-1">
                     <span
-                      className={`grid h-7 w-7 place-items-center rounded-full text-xs font-semibold transition ${
+                      className={`grid h-6 w-6 place-items-center rounded-full text-[11px] font-semibold transition sm:h-7 sm:w-7 sm:text-xs ${
                         isToday
                           ? 'bg-[#0F172A] text-white shadow-xs dark:bg-indigo-600'
                           : isSelected
@@ -435,6 +464,19 @@ export function CalendarPage() {
                       </span>
                     )}
                   </div>
+
+                  {dayEvents.length > 0 && (
+                    <span className="mt-1 flex items-center gap-0.5 px-1 sm:hidden" aria-hidden="true">
+                      {dayEvents.slice(0, 3).map((ev) => (
+                        <span
+                          key={ev.id}
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            ev.kind === 'project' ? 'bg-amber-500' : 'bg-indigo-500'
+                          }`}
+                        />
+                      ))}
+                    </span>
+                  )}
 
                   <span className="mt-2 hidden w-full space-y-1.5 sm:block">
                     {dayEvents.slice(0, viewMode === 'week' ? 5 : 2).map((event) => (
@@ -518,9 +560,14 @@ export function CalendarPage() {
               <div className="space-y-2.5">
                 {selectedEvents.map((event) => (
                   <Link
+                    id={`calendar-event-${event.id}`}
                     key={event.id}
                     to={event.href}
-                    className="group flex items-start gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 transition hover:border-indigo-200 hover:bg-indigo-50/30 dark:border-white/[0.08] dark:bg-[#0A0A0D] dark:hover:bg-white/[0.05]"
+                    className={`group flex items-start gap-3 rounded-xl border bg-white p-3.5 transition hover:border-indigo-200 hover:bg-indigo-50/30 dark:bg-[#0A0A0D] dark:hover:bg-white/[0.05] ${
+                      highlightedEventId === event.id
+                        ? 'border-indigo-400 ring-2 ring-indigo-500/35 dark:border-indigo-500'
+                        : 'border-slate-200/80 dark:border-white/[0.08]'
+                    }`}
                   >
                     <span
                       className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg ${

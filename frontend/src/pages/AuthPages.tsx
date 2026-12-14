@@ -15,6 +15,7 @@ import {
   User,
   Workflow,
 } from 'lucide-react'
+import { clearAuthErrorFromLocation, parseAuthRecoveryUrlError } from '../lib/authRecovery'
 import { getSupabaseErrorMessage, supabase, isSupabaseConfigured } from '../lib/supabase'
 import { useAuth } from '../contexts/useAuth'
 import { THEME_STORAGE_KEY } from '../contexts/theme-context'
@@ -589,11 +590,22 @@ function AuthShell({
 export function LoginPage() {
   const { user, profile } = useAuth()
   const navigate = useNavigate()
+  const [recoveryError] = useState(() => parseAuthRecoveryUrlError())
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const { shaking, triggerShake } = useAuthErrorShake()
+
+  useEffect(() => {
+    if (recoveryError.hasError) {
+      clearAuthErrorFromLocation()
+    }
+  }, [recoveryError.hasError])
+
+  if (recoveryError.hasError) {
+    return <Navigate to="/forgot-password" state={{ recoveryError: recoveryError.message }} replace />
+  }
   if (user && profile) return <Navigate to="/" replace />
 
   const submit = async (event: React.FormEvent) => {
@@ -812,34 +824,90 @@ export function RegisterPage() {
   )
 }
 
-export function ForgotPasswordPage() {
+function ForgotPasswordForm({
+  initialBanner = '',
+  onValidationOrSubmitError,
+}: {
+  initialBanner?: string
+  onValidationOrSubmitError: () => void
+}) {
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
-  const { shaking, triggerShake } = useAuthErrorShake()
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     setError('')
     setBusy(true)
     try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/reset-password`,
       })
       if (resetError) {
         setError(getSupabaseErrorMessage(resetError))
-        triggerShake()
+        onValidationOrSubmitError()
       } else {
         setSent(true)
       }
     } catch (requestError) {
       setError(getSupabaseErrorMessage(requestError))
-      triggerShake()
+      onValidationOrSubmitError()
     } finally {
       setBusy(false)
     }
   }
+
+  const activeAlert = error || initialBanner
+
+  return sent ? (
+    <div
+      role="status"
+      className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs leading-5 text-emerald-700"
+    >
+      If an account exists for that email, a reset link is on its way.
+    </div>
+  ) : (
+    <form onSubmit={submit} onInvalid={onValidationOrSubmitError} className="space-y-4">
+      {activeAlert && <AuthErrorBanner message={activeAlert} />}
+      <AuthField label="Work email">
+        <IconInput
+          icon={Mail}
+          required
+          type="email"
+          autoComplete="email"
+          placeholder="you@company.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+      </AuthField>
+      <button type="submit" className={authSubmitButtonClass} disabled={busy || !isSupabaseConfigured}>
+        {busy ? (
+          <>
+            <LoaderCircle size={16} className="relative animate-spin" />
+            <span className="relative">Sending…</span>
+          </>
+        ) : (
+          <span className="relative">Send reset link</span>
+        )}
+      </button>
+    </form>
+  )
+}
+
+export function ForgotPasswordPage() {
+  const location = useLocation()
+  const stateBanner = (location.state as { recoveryError?: string } | null)?.recoveryError ?? ''
+  const [urlError] = useState(() => parseAuthRecoveryUrlError())
+  const { shaking, triggerShake } = useAuthErrorShake()
+
+  useEffect(() => {
+    if (urlError.hasError) {
+      clearAuthErrorFromLocation()
+    }
+  }, [urlError.hasError])
+
+  const initialBanner = urlError.message || stateBanner
 
   return (
     <AuthShell
@@ -847,36 +915,7 @@ export function ForgotPasswordPage() {
       title="Reset your password"
       description="We'll send a secure password reset link to your email."
     >
-      {sent ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs leading-5 text-emerald-700">
-          If an account exists for that email, a reset link is on its way.
-        </div>
-      ) : (
-        <form onSubmit={submit} onInvalid={triggerShake} className="space-y-4">
-          {error && <AuthErrorBanner message={error} />}
-          <AuthField label="Work email">
-            <IconInput
-              icon={Mail}
-              required
-              type="email"
-              autoComplete="email"
-              placeholder="you@company.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </AuthField>
-          <button type="submit" className={authSubmitButtonClass} disabled={busy || !isSupabaseConfigured}>
-            {busy ? (
-              <>
-                <LoaderCircle size={16} className="relative animate-spin" />
-                <span className="relative">Sending…</span>
-              </>
-            ) : (
-              <span className="relative">Send reset link</span>
-            )}
-          </button>
-        </form>
-      )}
+      <ForgotPasswordForm initialBanner={initialBanner} onValidationOrSubmitError={triggerShake} />
       <Link
         className="mt-5 flex items-center justify-center gap-2 text-xs font-semibold text-slate-500 transition hover:text-[#0F172A]"
         to="/login"
@@ -889,10 +928,38 @@ export function ForgotPasswordPage() {
 
 export function ResetPasswordPage() {
   const navigate = useNavigate()
+  const [urlRecoveryError] = useState(() => parseAuthRecoveryUrlError())
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const { shaking, triggerShake } = useAuthErrorShake()
+
+  useEffect(() => {
+    if (urlRecoveryError.hasError) {
+      clearAuthErrorFromLocation()
+    }
+  }, [urlRecoveryError.hasError])
+
+  if (urlRecoveryError.hasError) {
+    return (
+      <AuthShell
+        shakeCard={shaking}
+        title="Reset your password"
+        description="Request a fresh password reset link below to continue."
+      >
+        <ForgotPasswordForm
+          initialBanner={urlRecoveryError.message}
+          onValidationOrSubmitError={triggerShake}
+        />
+        <Link
+          className="mt-5 flex items-center justify-center gap-2 text-xs font-semibold text-slate-500 transition hover:text-[#0F172A]"
+          to="/login"
+        >
+          <ArrowLeft size={14} /> Back to sign in
+        </Link>
+      </AuthShell>
+    )
+  }
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()

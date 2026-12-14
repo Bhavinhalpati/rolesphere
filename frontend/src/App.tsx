@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Button, ErrorBanner, Loading } from './components/ui'
 import { useAuth } from './contexts/useAuth'
+import { clearAuthErrorFromLocation, parseAuthRecoveryUrlError } from './lib/authRecovery'
 import { hasPermission, normalizeRole } from './lib/permissions'
 import { AppLayout } from './layouts/AppLayout'
 import { DashboardPage, DashboardSkeleton } from './pages/DashboardPage'
@@ -21,6 +22,14 @@ const ChatPage = lazy(() => import('./pages/ChatPage').then((module) => ({ defau
 const UsersPage = lazy(() => import('./pages/UsersPage').then((module) => ({ default: module.UsersPage })))
 const RolesPage = lazy(() => import('./pages/RolesPage').then((module) => ({ default: module.RolesPage })))
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((module) => ({ default: module.ProfilePage })))
+const SecurityPolicyPage = lazy(() => import('./pages/PolicyPages').then((module) => ({ default: module.SecurityPolicyPage })))
+const AiPolicyPage = lazy(() => import('./pages/PolicyPages').then((module) => ({ default: module.AiPolicyPage })))
+const PrivacyPolicyPage = lazy(() => import('./pages/PolicyPages').then((module) => ({ default: module.PrivacyPolicyPage })))
+const TermsPolicyPage = lazy(() => import('./pages/PolicyPages').then((module) => ({ default: module.TermsPolicyPage })))
+const StatusPage = lazy(() => import('./pages/TrustAndDocsPages').then((module) => ({ default: module.StatusPage })))
+const ChangelogPage = lazy(() => import('./pages/TrustAndDocsPages').then((module) => ({ default: module.ChangelogPage })))
+const DocsPage = lazy(() => import('./pages/TrustAndDocsPages').then((module) => ({ default: module.DocsPage })))
+const NotFoundPage = lazy(() => import('./pages/TrustAndDocsPages').then((module) => ({ default: module.NotFoundPage })))
 
 const SITE_ORIGIN = 'https://rolesphere-jet.vercel.app'
 
@@ -106,6 +115,54 @@ const ROUTE_SEO_MAP: Record<string, RouteSeoEntry> = {
     description: 'Configure granular RBAC roles, permissions, and AI guardrail policies in RoleSphere.',
     robots: 'noindex, nofollow',
   },
+  '/security': {
+    title: 'Security & Architecture Trust Center — RoleSphere',
+    description:
+      'Review RoleSphere Row-Level Security (RLS), role isolation, AES-256/TLS encryption, and RBAC access-boundary guarantees.',
+    robots: 'index, follow',
+  },
+  '/ai-policy': {
+    title: 'AI Governance & Acceptable Use Policy — RoleSphere',
+    description:
+      'Understand how RoleSphere enforces role-scoped prompt context, read-only workspace access, and zero cross-tenant training.',
+    robots: 'index, follow',
+  },
+  '/privacy': {
+    title: 'Privacy Policy — RoleSphere',
+    description:
+      'Learn what workspace metadata RoleSphere collects, how PostgreSQL retention works, and how local preferences are stored.',
+    robots: 'index, follow',
+  },
+  '/terms': {
+    title: 'Terms of Service — RoleSphere',
+    description:
+      'Terms governing RoleSphere workspaces, administrator RBAC governance responsibilities, intellectual property, and service targets.',
+    robots: 'index, follow',
+  },
+  '/status': {
+    title: 'System Status & Uptime — RoleSphere',
+    description:
+      'Check live operational status, latency telemetry, and 90-day reliability history across all RoleSphere workspace services.',
+    robots: 'index, follow',
+  },
+  '/changelog': {
+    title: 'Product Changelog & Release Notes — RoleSphere',
+    description:
+      'Explore recent RoleSphere releases across RBAC security, zero-leakage AI guardrails, team chat, and responsive UI.',
+    robots: 'index, follow',
+  },
+  '/docs': {
+    title: 'Documentation & RBAC Reference — RoleSphere',
+    description:
+      'RoleSphere technical documentation covering permission matrices, Ctrl/Cmd + K Quick Jump shortcuts, and AI guardrails.',
+    robots: 'index, follow',
+  },
+}
+
+const NOT_FOUND_SEO: RouteSeoEntry = {
+  title: 'Page Not Found — RoleSphere',
+  description: 'The requested RoleSphere page could not be found.',
+  robots: 'noindex, nofollow',
 }
 
 const AUTHENTICATED_HOME_SEO: RouteSeoEntry = {
@@ -142,7 +199,7 @@ function RouteSeo() {
 
   useEffect(() => {
     const isAuthenticatedHome = normalizedPath === '/' && Boolean(user && profile)
-    const baseSeo = ROUTE_SEO_MAP[normalizedPath] ?? DEFAULT_PUBLIC_SEO
+    const baseSeo = ROUTE_SEO_MAP[normalizedPath] ?? (normalizedPath === '/' ? DEFAULT_PUBLIC_SEO : NOT_FOUND_SEO)
     const seo: RouteSeoEntry = isAuthenticatedHome
       ? { ...AUTHENTICATED_HOME_SEO, robots: 'index, follow' }
       : baseSeo
@@ -190,6 +247,17 @@ function hasStoredAuthSession() {
 
 function HomeRoute() {
   const { user, profile, loading } = useAuth()
+  const [recoveryError] = useState(() => parseAuthRecoveryUrlError())
+
+  useEffect(() => {
+    if (recoveryError.hasError) {
+      clearAuthErrorFromLocation()
+    }
+  }, [recoveryError.hasError])
+
+  if (recoveryError.hasError) {
+    return <Navigate to="/forgot-password" state={{ recoveryError: recoveryError.message }} replace />
+  }
   if (loading) {
     return hasStoredAuthSession() ? <AppLayout><DashboardSkeleton /></AppLayout> : <Loading />
   }
@@ -207,6 +275,13 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/security" element={<SecurityPolicyPage />} />
+        <Route path="/ai-policy" element={<AiPolicyPage />} />
+        <Route path="/privacy" element={<PrivacyPolicyPage />} />
+        <Route path="/terms" element={<TermsPolicyPage />} />
+        <Route path="/status" element={<StatusPage />} />
+        <Route path="/changelog" element={<ChangelogPage />} />
+        <Route path="/docs" element={<DocsPage />} />
         <Route index element={<HomeRoute />} />
         <Route element={<Protected><AppLayout /></Protected>}>
           <Route path="projects" element={<Protected permissions={['projects.view']}><ProjectsPage /></Protected>} />
@@ -219,7 +294,7 @@ function App() {
           <Route path="users" element={<Protected adminOnly><UsersPage /></Protected>} />
           <Route path="roles" element={<Protected adminOnly><RolesPage /></Protected>} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
   </>

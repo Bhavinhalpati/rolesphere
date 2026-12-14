@@ -12,7 +12,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Button, EmptyState, ErrorBanner, Field, inputClass, Loading, Modal } from '../components/ui'
 import { useAuth } from '../contexts/useAuth'
 import { hasPermission, normalizeRole } from '../lib/permissions'
@@ -177,6 +177,7 @@ function ProjectActionMenu({
 
 export function ProjectsPage() {
   const { profile } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
   const isAdmin = normalizeRole(profile?.role) === 'admin'
   const [projects, setProjects] = useState<Project[]>([])
   const [projectTasks, setProjectTasks] = useState<ProjectTaskSummary[]>([])
@@ -184,6 +185,7 @@ export function ProjectsPage() {
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<ProjectStatusFilter>('all')
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+  const [highlightedProjectId, setHighlightedProjectId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -222,6 +224,33 @@ export function ProjectsPage() {
 
   // eslint-disable-next-line react/set-state-in-effect -- State is updated after the Supabase request completes.
   useEffect(() => { load().catch((loadError: Error) => { setError(loadError.message); setLoading(false) }) }, [load])
+
+  const targetProjectId = searchParams.get('projectId') ?? searchParams.get('project')
+  useEffect(() => {
+    if (loading || !targetProjectId) return
+    const targetProject = projects.find((project) => project.id === targetProjectId)
+    if (!targetProject) return
+    // eslint-disable-next-line react/set-state-in-effect -- Deep-link resets filters and highlights the requested project after data loads.
+    setStatusFilter('all')
+    setQuery('')
+    setHighlightedProjectId(targetProject.id)
+    setSearchParams({}, { replace: true })
+  }, [loading, projects, setSearchParams, targetProjectId])
+
+  useEffect(() => {
+    if (!highlightedProjectId) return
+    const raf = window.requestAnimationFrame(() => {
+      const targetEl =
+        document.getElementById(`project-card-${highlightedProjectId}`) ??
+        document.getElementById(`project-row-${highlightedProjectId}`)
+      targetEl?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+    const timer = window.setTimeout(() => setHighlightedProjectId(null), 4500)
+    return () => {
+      window.cancelAnimationFrame(raf)
+      window.clearTimeout(timer)
+    }
+  }, [highlightedProjectId, viewMode])
 
   const openNew = () => {
     setEditing(null)
@@ -524,7 +553,7 @@ export function ProjectsPage() {
           }
         />
       ) : viewMode === 'grid' ? (
-        <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {visible.map((project, index) => {
             const meta = projectMetaById.get(project.id) ?? { total: 0, done: 0, percent: 0, priority: 'standard' as const, members: [] }
             const iconTones = [
@@ -535,8 +564,13 @@ export function ProjectsPage() {
 
             return (
               <article
+                id={`project-card-${project.id}`}
                 key={project.id}
-                className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md sm:p-6 dark:border-white/[0.08] dark:bg-[#0A0A0D]"
+                className={`group relative flex flex-col overflow-hidden rounded-2xl border bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md sm:p-6 dark:bg-[#0A0A0D] ${
+                  highlightedProjectId === project.id
+                    ? 'border-indigo-400 ring-2 ring-indigo-500/35 shadow-lg dark:border-indigo-500'
+                    : 'border-slate-200/80 dark:border-white/[0.08]'
+                }`}
               >
                 {/* Subtle top progress bar */}
                 <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-slate-100 dark:bg-[#0E0E12]">
@@ -655,8 +689,11 @@ export function ProjectsPage() {
 
               return (
                 <div
+                  id={`project-row-${project.id}`}
                   key={project.id}
-                  className="group flex flex-col gap-4 p-4 transition hover:bg-slate-50/80 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:hover:bg-white/[0.05]"
+                  className={`group flex flex-col gap-4 p-4 transition hover:bg-slate-50/80 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:hover:bg-white/[0.05] ${
+                    highlightedProjectId === project.id ? 'bg-indigo-50/60 ring-2 ring-inset ring-indigo-500/35 dark:bg-indigo-950/30' : ''
+                  }`}
                 >
                   <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center">
                     <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${iconTones[index % 3]}`}>
