@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { getSupabaseErrorMessage, supabase, isSupabaseConfigured } from '../lib/supabase'
 import { useAuth } from '../contexts/useAuth'
+import { THEME_STORAGE_KEY } from '../contexts/theme-context'
 
 const authInputClass =
   'w-full rounded-xl border border-slate-200/95 bg-slate-50/70 py-2.5 pl-10 pr-3.5 text-sm text-[#0F172A] outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 hover:bg-white focus:border-indigo-600 focus:bg-white focus:ring-2 focus:ring-indigo-600/15 [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_#f8fafc] [&:-webkit-autofill]:[-webkit-text-fill-color:#0F172A]'
@@ -414,7 +415,7 @@ function AuthShell({
     return () => {
       root.removeAttribute('data-public-auth')
       try {
-        const savedTheme = window.localStorage.getItem('teamflow-theme')
+        const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
         root.classList.toggle('dark', savedTheme === 'dark')
         root.style.colorScheme = savedTheme === 'dark' ? 'dark' : 'light'
       } catch {
@@ -445,13 +446,13 @@ function AuthShell({
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 pt-5 sm:px-8">
         <Link
           to="/"
-          aria-label="TeamFlow home"
+          aria-label="RoleSphere home"
           className="group inline-flex items-center gap-2.5 rounded-full text-[#0F172A] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
         >
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#0F172A] text-white shadow-sm transition duration-300 group-hover:bg-slate-800 group-hover:shadow-md">
             <Workflow size={18} strokeWidth={2.2} />
           </span>
-          <span className="text-base font-semibold tracking-tight text-[#0F172A]">TeamFlow</span>
+          <span className="text-base font-semibold tracking-tight text-[#0F172A]">RoleSphere</span>
         </Link>
 
         <Link
@@ -478,7 +479,7 @@ function AuthShell({
                   className="teamflow-shimmer-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/60 to-transparent"
                 />
                 <Sparkles size={11} className="relative text-indigo-600" />
-                <span className="relative">TEAMFLOW AI 2.0 · ZERO-LEAKAGE RBAC</span>
+                <span className="relative">ROLESPHERE AI 2.0 · ZERO-LEAKAGE RBAC</span>
               </span>
             </div>
 
@@ -578,7 +579,7 @@ function AuthShell({
 
       {/* Compact Footer Row */}
       <footer className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-5 pb-4 text-[11px] text-slate-400 sm:px-8">
-        <span>© 2026 TeamFlow Inc.</span>
+        <span>© 2026 RoleSphere Inc.</span>
         <span>Protected by Row-Level Security</span>
       </footer>
     </main>
@@ -619,7 +620,7 @@ export function LoginPage() {
     <AuthShell
       activeTab="login"
       shakeCard={shaking}
-      title="Sign in to TeamFlow"
+      title="Sign in to RoleSphere"
       description="Enter your credentials to access your role-scoped workspace."
     >
       <form onSubmit={submit} onInvalid={triggerShake} className="space-y-4">
@@ -669,7 +670,7 @@ export function LoginPage() {
         </button>
 
         <p className="pt-1 text-center text-xs text-slate-500">
-          New to TeamFlow?{' '}
+          New to RoleSphere?{' '}
           <Link
             to="/register"
             state={{ fromAuthTab: 'login' }}

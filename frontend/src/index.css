@@ -490,6 +490,28 @@ html:not(.dark) .app-content:not([data-obsidian-canvas="true"]) .status-planning
   }
 }
 
+@keyframes teamflow-testimonial-next {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes teamflow-testimonial-prev {
+  from {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 @keyframes teamflow-shake {
   0%,
   100% {
@@ -571,6 +593,14 @@ html:not(.dark) .app-content:not([data-obsidian-canvas="true"]) .status-planning
   animation: teamflow-slide-in-right 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.teamflow-testimonial-next {
+  animation: teamflow-testimonial-next 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.teamflow-testimonial-prev {
+  animation: teamflow-testimonial-prev 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .teamflow-shake {
   animation: teamflow-shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
@@ -597,6 +627,8 @@ html:not(.dark) .app-content:not([data-obsidian-canvas="true"]) .status-planning
   .teamflow-fade-rise,
   .teamflow-auth-switch,
   .teamflow-slide-in-right,
+  .teamflow-testimonial-next,
+  .teamflow-testimonial-prev,
   .teamflow-shake,
   .teamflow-svg-flow {
     animation: none !important;

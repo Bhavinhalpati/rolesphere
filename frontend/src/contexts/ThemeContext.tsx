@@ -1,11 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ThemeContext, type Theme } from './theme-context'
-const storageKey = 'teamflow-theme'
+import { ThemeContext, THEME_STORAGE_KEY, type Theme } from './theme-context'
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     try {
-      return window.localStorage.getItem(storageKey) === 'dark' ? 'dark' : 'light'
+      return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light'
     } catch {
       return 'light'
     }
@@ -17,7 +16,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.classList.toggle('dark', theme === 'dark' && !isThemeIndependentPage)
     root.style.colorScheme = isThemeIndependentPage ? 'light' : theme
     try {
-      window.localStorage.setItem(storageKey, theme)
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme)
     } catch {
       // Ignore storage quota or restricted storage errors cleanly.
     }

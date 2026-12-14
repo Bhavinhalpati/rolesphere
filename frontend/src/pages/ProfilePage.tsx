@@ -364,7 +364,7 @@ export function ProfilePage() {
               <div className="border-b border-slate-200/80 px-6 py-4 dark:border-white/[0.08]">
                 <h3 className="text-base font-bold text-slate-900 dark:text-white">Security &amp; Password</h3>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Update your password to keep your TeamFlow account secure.
+                  Update your password to keep your RoleSphere account secure.
                 </p>
               </div>
 

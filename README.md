@@ -1,6 +1,6 @@
-# TeamFlow
+# RoleSphere
 
-TeamFlow is a role-based project and task management app built with React, TypeScript, Vite, Tailwind CSS, and Supabase. Authentication, PostgreSQL, Row Level Security, and private task attachments are provided by Supabase.
+RoleSphere is a role-based project and task management app built with React, TypeScript, Vite, Tailwind CSS, and Supabase. Authentication, PostgreSQL, Row Level Security, and private task attachments are provided by Supabase.
 
 ## Project layout
 
@@ -56,7 +56,7 @@ TeamFlow is a role-based project and task management app built with React, TypeS
    where email = 'you@yourcompany.com';
    ```
 
-   Subsequent role changes are available only to admins in TeamFlow. Reassign projects before demoting a manager who still owns projects.
+   Subsequent role changes are available only to admins in RoleSphere. Reassign projects before demoting a manager who still owns projects.
 
 5. To enable admin email invitations, link the Supabase project and deploy the Edge Function:
 

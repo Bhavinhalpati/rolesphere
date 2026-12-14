@@ -183,7 +183,7 @@ export function ChatPage() {
   const loadConversationDetails = useCallback(
     async (conversationId: string) => {
       const requestId = ++detailRequest.current
-      if (!profileId) throw new Error('Your TeamFlow profile is unavailable.')
+      if (!profileId) throw new Error('Your RoleSphere profile is unavailable.')
       const detail = await loadChatConversation(conversationId, profileId)
       if (requestId !== detailRequest.current) return
       setMessages(detail.messages)
@@ -435,7 +435,7 @@ export function ChatPage() {
 
       if (selectedFile) {
         try {
-          if (!profile?.id) throw new Error('Your TeamFlow profile is unavailable.')
+          if (!profile?.id) throw new Error('Your RoleSphere profile is unavailable.')
           await uploadChatAttachment(selectedId, messageId, profile.id, selectedFile)
         } catch (attachmentError) {
           setError(`Message sent, but ${attachmentError instanceof Error ? attachmentError.message : 'attachment upload failed.'}`)

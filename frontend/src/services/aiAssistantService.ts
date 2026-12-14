@@ -83,7 +83,7 @@ export async function askAssistant(
       )
     }
     if (error.name === 'FunctionsFetchError' || /failed to send a request to the edge function/i.test(error.message)) {
-      throw new AssistantRequestError('TeamFlow could not reach the AI Edge Function. Confirm that ai-project-assistant is deployed to the same Supabase project configured in frontend/.env.local, then check Supabase Edge Function logs and your network connection.')
+      throw new AssistantRequestError('RoleSphere could not reach the AI Edge Function. Confirm that ai-project-assistant is deployed to the same Supabase project configured in frontend/.env.local, then check Supabase Edge Function logs and your network connection.')
     }
     throw new AssistantRequestError(error.message || 'The assistant request failed. Please try again.')
   }

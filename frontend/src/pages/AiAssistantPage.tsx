@@ -897,7 +897,7 @@ export function AiAssistantPage() {
               </button>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">TeamFlow AI</h2>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-white">RoleSphere AI</h2>
                   <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200">
                     <Sparkles size={10} />
                     {selectedProjectName ? `Scope: ${selectedProjectName}` : 'All accessible projects'}
@@ -1050,7 +1050,7 @@ export function AiAssistantPage() {
                         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#0A0A0D]">
                           <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-4 py-2 sm:px-5 dark:border-white/[0.08] dark:bg-[#0E0E12]">
                             <div className="flex items-center gap-2">
-                              <span className="text-xs font-bold text-slate-900 dark:text-white">TeamFlow AI</span>
+                              <span className="text-xs font-bold text-slate-900 dark:text-white">RoleSphere AI</span>
                               <time className="text-[10.5px] font-medium text-slate-400">
                                 {messageTime(message.created_at)}
                               </time>
@@ -1137,7 +1137,7 @@ export function AiAssistantPage() {
               className="flex items-end gap-2 rounded-xl border border-slate-200/90 bg-slate-50/60 p-1.5 transition focus-within:border-indigo-300 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/15 dark:border-white/[0.08] dark:bg-[#0E0E12]"
             >
               <label className="sr-only" htmlFor="assistant-message">
-                Message TeamFlow AI
+                Message RoleSphere AI
               </label>
               <textarea
                 id="assistant-message"

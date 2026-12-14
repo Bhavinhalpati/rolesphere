@@ -1,0 +1,18 @@
+User-agent: *
+Allow: /
+Allow: /login
+Allow: /register
+Allow: /forgot-password
+
+Disallow: /reset-password
+Disallow: /projects
+Disallow: /tasks
+Disallow: /assistant
+Disallow: /chat
+Disallow: /calendar
+Disallow: /workload
+Disallow: /profile
+Disallow: /users
+Disallow: /roles
+
+Sitemap: https://rolesphere.app/sitemap.xml

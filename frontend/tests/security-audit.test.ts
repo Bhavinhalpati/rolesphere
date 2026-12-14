@@ -21,7 +21,7 @@ describe('securityAudit', () => {
     expect(formatAuditRelativeTime('2026-12-10T10:00:00.000Z', baseMs)).toBe('Yesterday')
   })
 
-  it('persists and broadcasts guardrail_block events to teamflow_security_audit_logs', () => {
+  it('persists and broadcasts guardrail_block events to rolesphere_security_audit_logs', () => {
     const store = new Map<string, string>()
     const bus = new EventTarget()
     const fakeWindow = {

@@ -1,8 +1,8 @@
-# TeamFlow design system
+# RoleSphere design system
 
 ## Product
 
-TeamFlow is a permission-based project workspace for administrators, project managers, and developers. It supports projects, tasks, team chat, calendar, workload, and a read-only AI assistant. The visual system keeps those workflows and role-based access intact.
+RoleSphere is a permission-based project workspace for administrators, project managers, and developers. It supports projects, tasks, team chat, calendar, workload, and a read-only AI assistant. The visual system keeps those workflows and role-based access intact.
 
 ## Visual direction
 

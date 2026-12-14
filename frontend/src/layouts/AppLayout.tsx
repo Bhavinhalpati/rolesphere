@@ -53,7 +53,7 @@ const ROUTE_LABELS: Record<string, string> = {
   '/profile': 'Profile & settings',
 }
 
-const SIDEBAR_COLLAPSE_STORAGE_KEY = 'teamflow_sidebar_collapsed'
+const SIDEBAR_COLLAPSE_STORAGE_KEY = 'rolesphere_sidebar_collapsed'
 
 type SidebarTooltipState = {
   label: string
@@ -215,7 +215,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
       .slice(0, 2)
       .map((part) => part[0])
       .join('')
-      .toUpperCase() || 'TF'
+      .toUpperCase() || 'RS'
   const profileName = profile?.full_name?.trim() || 'Team member'
   const firstName = profileName.split(/\s+/)[0] || 'there'
   const roleLabel = getRoleName(profile)
@@ -275,16 +275,16 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
             <NavLink
               to="/"
               onClick={closeMenu}
-              onMouseEnter={(e) => showRailTooltip('TeamFlow Overview', e.currentTarget)}
+              onMouseEnter={(e) => showRailTooltip('RoleSphere Overview', e.currentTarget)}
               onMouseLeave={clearRailTooltip}
-              title={compactDesktop ? 'TeamFlow' : undefined}
+              title={compactDesktop ? 'RoleSphere' : undefined}
               className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
             >
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-white/[0.12] bg-white/[0.06] text-indigo-300 shadow-[0_0_18px_-6px_rgba(99,102,241,0.55)]">
                 <Workflow size={16} strokeWidth={2.2} />
               </span>
               {!compactDesktop && (
-                <span className="text-base font-semibold tracking-[-.03em] text-[#F8FAFC]">TeamFlow</span>
+                <span className="text-base font-semibold tracking-[-.03em] text-[#F8FAFC]">RoleSphere</span>
               )}
             </NavLink>
 

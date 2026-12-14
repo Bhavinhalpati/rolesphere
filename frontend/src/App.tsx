@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Button, ErrorBanner, Loading } from './components/ui'
 import { useAuth } from './contexts/useAuth'
 import { hasPermission, normalizeRole } from './lib/permissions'
@@ -22,11 +22,150 @@ const UsersPage = lazy(() => import('./pages/UsersPage').then((module) => ({ def
 const RolesPage = lazy(() => import('./pages/RolesPage').then((module) => ({ default: module.RolesPage })))
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((module) => ({ default: module.ProfilePage })))
 
+const SITE_ORIGIN = 'https://rolesphere.app'
+
+interface RouteSeoEntry {
+  title: string
+  description: string
+  robots: 'index, follow' | 'noindex, nofollow'
+}
+
+const DEFAULT_PUBLIC_SEO: RouteSeoEntry = {
+  title: 'RoleSphere — Role-Based Project Management & AI Workspace',
+  description:
+    'RoleSphere is an AI-powered role-based workspace and RBAC project management platform with live audit trails, sprint telemetry, and zero-leakage AI guardrails.',
+  robots: 'index, follow',
+}
+
+const ROUTE_SEO_MAP: Record<string, RouteSeoEntry> = {
+  '/': DEFAULT_PUBLIC_SEO,
+  '/login': {
+    title: 'Sign In — RoleSphere',
+    description:
+      'Sign in to your RoleSphere workspace to manage projects, assign tasks, collaborate with teammates, and access role-scoped AI assistance.',
+    robots: 'index, follow',
+  },
+  '/register': {
+    title: 'Create Account — RoleSphere',
+    description:
+      'Create a RoleSphere account to organize role-based projects, track sprint velocity, and govern AI workspace permissions.',
+    robots: 'index, follow',
+  },
+  '/forgot-password': {
+    title: 'Forgot Password — RoleSphere',
+    description: 'Request a secure password reset link for your RoleSphere workspace account.',
+    robots: 'index, follow',
+  },
+  '/reset-password': {
+    title: 'Reset Password — RoleSphere',
+    description: 'Set a new password for your RoleSphere workspace account.',
+    robots: 'noindex, nofollow',
+  },
+  '/projects': {
+    title: 'Projects — RoleSphere',
+    description: 'Manage active projects, team assignments, and milestone progress inside RoleSphere.',
+    robots: 'noindex, nofollow',
+  },
+  '/tasks': {
+    title: 'Tasks — RoleSphere',
+    description: 'Track, assign, and update sprint tasks within your RoleSphere workspace.',
+    robots: 'noindex, nofollow',
+  },
+  '/assistant': {
+    title: 'AI Assistant — RoleSphere',
+    description: 'Query the role-scoped RoleSphere AI assistant with enforced RBAC intent guardrails.',
+    robots: 'noindex, nofollow',
+  },
+  '/chat': {
+    title: 'Team Chat — RoleSphere',
+    description: 'Collaborate in real time with your RoleSphere project teammates.',
+    robots: 'noindex, nofollow',
+  },
+  '/calendar': {
+    title: 'Calendar — RoleSphere',
+    description: 'View project deadlines, milestones, and sprint schedules in RoleSphere.',
+    robots: 'noindex, nofollow',
+  },
+  '/workload': {
+    title: 'Team Workload — RoleSphere',
+    description: 'Monitor task distribution and team capacity across active RoleSphere sprints.',
+    robots: 'noindex, nofollow',
+  },
+  '/profile': {
+    title: 'Profile Settings — RoleSphere',
+    description: 'Manage your RoleSphere account preferences and profile information.',
+    robots: 'noindex, nofollow',
+  },
+  '/users': {
+    title: 'Team Members — RoleSphere',
+    description: 'Manage RoleSphere workspace members and account statuses.',
+    robots: 'noindex, nofollow',
+  },
+  '/roles': {
+    title: 'Roles & Permissions — RoleSphere',
+    description: 'Configure granular RBAC roles, permissions, and AI guardrail policies in RoleSphere.',
+    robots: 'noindex, nofollow',
+  },
+}
+
+const AUTHENTICATED_HOME_SEO: RouteSeoEntry = {
+  title: 'Dashboard — RoleSphere',
+  description: 'Role-based workspace overview, sprint telemetry, and live project activity in RoleSphere.',
+  robots: 'noindex, nofollow',
+}
+
+function upsertMetaTag(attribute: 'name' | 'property', key: string, content: string) {
+  let meta = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`)
+  if (!meta) {
+    meta = document.createElement('meta')
+    meta.setAttribute(attribute, key)
+    document.head.appendChild(meta)
+  }
+  meta.setAttribute('content', content)
+}
+
+function upsertCanonicalLink(href: string) {
+  let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+  if (!link) {
+    link = document.createElement('link')
+    link.setAttribute('rel', 'canonical')
+    document.head.appendChild(link)
+  }
+  link.setAttribute('href', href)
+}
+
+/** Synchronizes document title, meta tags, and canonical URL with the active route. */
+function RouteSeo() {
+  const { pathname } = useLocation()
+  const { user, profile } = useAuth()
+  const normalizedPath = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
+
+  useEffect(() => {
+    const isAuthenticatedHome = normalizedPath === '/' && Boolean(user && profile)
+    const seo = isAuthenticatedHome
+      ? AUTHENTICATED_HOME_SEO
+      : (ROUTE_SEO_MAP[normalizedPath] ?? DEFAULT_PUBLIC_SEO)
+    const canonicalUrl = `${SITE_ORIGIN}${normalizedPath === '/' ? '/' : normalizedPath}`
+
+    document.title = seo.title
+    upsertMetaTag('name', 'description', seo.description)
+    upsertMetaTag('name', 'robots', seo.robots)
+    upsertMetaTag('property', 'og:title', seo.title)
+    upsertMetaTag('property', 'og:description', seo.description)
+    upsertMetaTag('property', 'og:url', canonicalUrl)
+    upsertMetaTag('name', 'twitter:title', seo.title)
+    upsertMetaTag('name', 'twitter:description', seo.description)
+    upsertCanonicalLink(canonicalUrl)
+  }, [normalizedPath, profile, user])
+
+  return null
+}
+
 function Protected({ children, adminOnly = false, permissions = [] }: { children: React.ReactNode; adminOnly?: boolean; permissions?: CustomPermission[] }) {
   const { user, profile, loading, signOut } = useAuth()
   if (loading) return <Loading />
   if (!user) return <Navigate to="/login" replace />
-  if (!profile) return <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-4 p-6"><ErrorBanner message="Your account is signed in, but its TeamFlow profile could not be loaded. Confirm the database migration is installed, then contact your administrator." /><Button variant="secondary" onClick={signOut}>Sign out</Button></div>
+  if (!profile) return <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-4 p-6"><ErrorBanner message="Your account is signed in, but its RoleSphere profile could not be loaded. Confirm the database migration is installed, then contact your administrator." /><Button variant="secondary" onClick={signOut}>Sign out</Button></div>
   if (adminOnly && normalizeRole(profile.role) !== 'admin') return <Navigate to="/" replace />
   if (permissions.some((permission) => !hasPermission(profile, permission))) return <Navigate to="/" replace />
   return children
@@ -42,6 +181,7 @@ function HomeRoute() {
 
 function App() {
   return <>
+    <RouteSeo />
     <Suspense fallback={<Loading />}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />

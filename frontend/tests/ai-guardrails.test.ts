@@ -10,7 +10,7 @@ import type { Profile, Project, Task } from '../src/types'
 const makeProfile = (overrides: Partial<Profile> = {}): Profile => ({
   id: 'user-1',
   full_name: 'Alex Morgan',
-  email: 'alex@teamflow.dev',
+  email: 'alex@rolesphere.dev',
   role: 'developer',
   custom_role_id: null,
   avatar_url: null,

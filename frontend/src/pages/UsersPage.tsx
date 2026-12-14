@@ -107,7 +107,7 @@ export function UsersPage() {
     else {
       const custom_role = roles.find((item) => item.id === customRoleId)
       setUsers((current) => current.map((user) => (user.id === person.id ? { ...user, role, custom_role_id: customRoleId, custom_role } : user)))
-      setNotice(`${person.full_name || person.email}'s role updated. They may need to refresh TeamFlow to see the change.`)
+      setNotice(`${person.full_name || person.email}'s role updated. They may need to refresh RoleSphere to see the change.`)
     }
     setSaving(null)
   }

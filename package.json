@@ -1,5 +1,5 @@
 {
-  "name": "teamflow-workspace",
+  "name": "rolesphere-workspace",
   "private": true,
   "scripts": {
     "dev": "npm --prefix frontend run dev --",

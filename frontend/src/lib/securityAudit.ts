@@ -13,9 +13,9 @@ export interface SecurityAuditEvent {
   isRealtime?: boolean
 }
 
-export const SECURITY_AUDIT_STORAGE_KEY = 'teamflow_security_audit_logs'
-const LEGACY_AUDIT_STORAGE_KEY = 'teamflow-security-audit-log'
-export const SECURITY_AUDIT_EVENT_NAME = 'teamflow-audit-updated'
+export const SECURITY_AUDIT_STORAGE_KEY = 'rolesphere_security_audit_logs'
+const LEGACY_AUDIT_STORAGE_KEY = 'rolesphere-security-audit-log'
+export const SECURITY_AUDIT_EVENT_NAME = 'rolesphere-audit-updated'
 const MAX_STORED_AUDIT_EVENTS = 50
 
 let remoteAuditTableUnavailable = false

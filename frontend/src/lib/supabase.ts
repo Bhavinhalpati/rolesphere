@@ -27,7 +27,7 @@ export function getSupabaseErrorMessage(error: unknown) {
     return 'Supabase temporarily limited confirmation emails after repeated signup attempts. Check Authentication → Users for your account first. If it is not there, wait for the email limit to reset, or disable email confirmation temporarily for local development.'
   }
   if (/failed to fetch|networkerror|network request failed|load failed/i.test(message)) {
-    return 'TeamFlow cannot reach your Supabase project. Verify VITE_SUPABASE_URL in .env.local is the Project URL from Supabase Settings → API, confirm the project is active, then restart the Vite server.'
+    return 'RoleSphere cannot reach your Supabase project. Verify VITE_SUPABASE_URL in .env.local is the Project URL from Supabase Settings → API, confirm the project is active, then restart the Vite server.'
   }
   return message || 'The Supabase request failed. Please try again.'
 }

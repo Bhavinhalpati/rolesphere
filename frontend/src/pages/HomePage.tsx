@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { THEME_STORAGE_KEY } from '../contexts/theme-context'
 
 type WorkspaceRoleId = 'admin' | 'manager' | 'developer'
 type BentoGovernanceRoleId = 'admin' | 'manager' | 'developer'
@@ -130,7 +131,7 @@ const WORKSPACE_SHOWCASE_ROLES: WorkspaceShowcaseRole[] = [
         note: 'Tracked',
         trend: 'On track',
         dotClass: 'bg-sky-500',
-        trendClass: 'text-sky-600',
+        trendClass: 'text-sky-700',
       },
       {
         title: 'Active Projects',
@@ -138,7 +139,7 @@ const WORKSPACE_SHOWCASE_ROLES: WorkspaceShowcaseRole[] = [
         note: 'Running',
         trend: 'In flight',
         dotClass: 'bg-amber-500',
-        trendClass: 'text-amber-600',
+        trendClass: 'text-amber-700',
       },
       {
         title: 'Completed',
@@ -146,7 +147,7 @@ const WORKSPACE_SHOWCASE_ROLES: WorkspaceShowcaseRole[] = [
         note: 'Shipped',
         trend: '50% done',
         dotClass: 'bg-emerald-500',
-        trendClass: 'text-emerald-600',
+        trendClass: 'text-emerald-700',
       },
       {
         title: 'Total Tasks',
@@ -253,7 +254,7 @@ const WORKSPACE_SHOWCASE_ROLES: WorkspaceShowcaseRole[] = [
         note: 'Active',
         trend: 'Roster synced',
         dotClass: 'bg-emerald-500',
-        trendClass: 'text-emerald-600',
+        trendClass: 'text-emerald-700',
       },
       {
         title: 'Total Tasks',
@@ -269,7 +270,7 @@ const WORKSPACE_SHOWCASE_ROLES: WorkspaceShowcaseRole[] = [
         note: 'Queued',
         trend: 'Needs triage',
         dotClass: 'bg-amber-500',
-        trendClass: 'text-amber-600',
+        trendClass: 'text-amber-700',
       },
       {
         title: 'In Progress',
@@ -277,7 +278,7 @@ const WORKSPACE_SHOWCASE_ROLES: WorkspaceShowcaseRole[] = [
         note: 'Running',
         trend: 'In flight',
         dotClass: 'bg-sky-500',
-        trendClass: 'text-sky-600',
+        trendClass: 'text-sky-700',
       },
       {
         title: 'Completed',
@@ -285,7 +286,7 @@ const WORKSPACE_SHOWCASE_ROLES: WorkspaceShowcaseRole[] = [
         note: 'Shipped',
         trend: '56% done',
         dotClass: 'bg-emerald-500',
-        trendClass: 'text-emerald-600',
+        trendClass: 'text-emerald-700',
       },
     ],
     projects: [
@@ -383,7 +384,7 @@ const WORKSPACE_SHOWCASE_ROLES: WorkspaceShowcaseRole[] = [
         note: 'Sprint work',
         trend: 'In flight',
         dotClass: 'bg-amber-500',
-        trendClass: 'text-amber-600',
+        trendClass: 'text-amber-700',
       },
       {
         title: 'Completed',
@@ -391,7 +392,7 @@ const WORKSPACE_SHOWCASE_ROLES: WorkspaceShowcaseRole[] = [
         note: 'Shipped',
         trend: 'Done',
         dotClass: 'bg-emerald-500',
-        trendClass: 'text-emerald-600',
+        trendClass: 'text-emerald-700',
       },
       {
         title: 'Upcoming',
@@ -399,7 +400,7 @@ const WORKSPACE_SHOWCASE_ROLES: WorkspaceShowcaseRole[] = [
         note: 'Deadlines',
         trend: 'Scheduled',
         dotClass: 'bg-rose-500',
-        trendClass: 'text-rose-600',
+        trendClass: 'text-rose-700',
       },
       {
         title: 'Completion',
@@ -407,7 +408,7 @@ const WORKSPACE_SHOWCASE_ROLES: WorkspaceShowcaseRole[] = [
         note: 'Velocity',
         trend: 'On pace',
         dotClass: 'bg-emerald-500',
-        trendClass: 'text-emerald-600',
+        trendClass: 'text-emerald-700',
       },
     ],
     projects: [
@@ -573,24 +574,57 @@ const TELEMETRY_WINDOWS: Record<
 
 const TESTIMONIALS = [
   {
-    brand: 'Platform Infrastructure Pod',
-    podKind: 'infra' as const,
     quote:
-      '“TeamFlow ended our permissions sprawl overnight. Our developers get instant AI sprint context while sensitive roadmap metrics stay strictly locked behind RBAC.”',
+      'RoleSphere ended our permissions sprawl overnight. Developers get instant AI sprint context while sensitive roadmap metrics remain strictly scoped behind granular RBAC.',
     author: 'Aniket Nayka',
     role: 'Lead Systems Engineer',
     initials: 'AN',
+    avatarClass: 'border-indigo-200/80 bg-gradient-to-br from-indigo-100 via-sky-50 to-white text-indigo-800',
   },
   {
-    brand: 'Cloudscale Product Ops',
-    podKind: 'ops' as const,
     quote:
-      '“Having the live audit trail right beneath our role matrix gave security sign-off in a single afternoon. Everyone ships faster without second-guessing access.”',
+      'Having workload telemetry and role-isolated updates in one place doubled our sprint velocity. Everyone knows their exact deliverables without manual status chasing.',
     author: 'Krishna Nayka',
-    role: 'Engineering Manager',
+    role: 'Project Manager',
     initials: 'KN',
+    avatarClass: 'border-sky-200/80 bg-gradient-to-br from-sky-100 via-cyan-50 to-white text-sky-800',
   },
-]
+  {
+    quote:
+      'Enforcing least-privilege policies across engineering pods used to take days. With RoleSphere, every AI prompt and workspace view respects our permission matrix automatically.',
+    author: 'Bhavin Halpati',
+    role: 'Workspace Administrator',
+    initials: 'BH',
+    avatarClass: 'border-slate-300/80 bg-gradient-to-br from-slate-200/80 via-indigo-50 to-white text-[#0F172A]',
+  },
+  {
+    quote:
+      'Our UI squad moves twice as fast when task threads, blockers, and scoped AI summaries live side by side. Zero context switching and zero accidental data exposure.',
+    author: 'Riya Patel',
+    role: 'Senior Frontend Architect',
+    initials: 'RP',
+    avatarClass: 'border-violet-200/80 bg-gradient-to-br from-violet-100 via-indigo-50 to-white text-violet-800',
+  },
+  {
+    quote:
+      'The built-in AI intent guardrails gave our security review instant confidence. Teams collaborate openly while restricted audit logs and admin controls stay locked down.',
+    author: 'Devansh Mehta',
+    role: 'Platform Security Lead',
+    initials: 'DM',
+    avatarClass: 'border-emerald-200/80 bg-gradient-to-br from-emerald-100 via-teal-50 to-white text-emerald-800',
+  },
+  {
+    quote:
+      'RoleSphere gave leadership clear cross-project visibility without micromanaging squads. Role boundaries keep noise low so engineers stay focused on shipping reliable releases.',
+    author: 'Neha Kulkarni',
+    role: 'VP of Engineering',
+    initials: 'NK',
+    avatarClass: 'border-amber-200/80 bg-gradient-to-br from-amber-100 via-orange-50 to-white text-amber-900',
+  },
+] as const
+
+const TESTIMONIAL_VISIBLE_COUNT = 3
+const TESTIMONIAL_DOT_COUNT = 4
 
 const FOOTER_COLUMNS = [
   {
@@ -804,7 +838,7 @@ function SpotlightTiltDarkCard({
 
 /**
  * GPU-accelerated 3D Rotating Dotted Earth Sphere Canvas (Stripe / GitHub style)
- * adapted for TeamFlow's crisp Light Mode Hero.
+ * adapted for RoleSphere's crisp Light Mode Hero.
  */
 function HeroGlobeCanvas({ reducedMotion }: { reducedMotion: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -1554,6 +1588,11 @@ export function HomePage() {
   const [telemetryWindow, setTelemetryWindow] = useState<TelemetryWindowId>('14d')
   const [hoveredBarIdx, setHoveredBarIdx] = useState<number | null>(null)
 
+  // Interactive Section 5 Testimonials Carousel State
+  const [testimonialSlide, setTestimonialSlide] = useState(0)
+  const [testimonialDirection, setTestimonialDirection] = useState<'next' | 'prev'>('next')
+  const [hasTestimonialInteracted, setHasTestimonialInteracted] = useState(false)
+
   const reducedMotion = usePrefersReducedMotion()
   const progressBarRef = useRef<HTMLDivElement>(null)
   const { ref: telemetryChartRef, isShown: telemetryInView } = useScrollReveal<HTMLDivElement>(0.2)
@@ -1567,7 +1606,7 @@ export function HomePage() {
     return () => {
       root.removeAttribute('data-public-home')
       try {
-        const savedTheme = window.localStorage.getItem('teamflow-theme')
+        const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
         root.classList.toggle('dark', savedTheme === 'dark')
         root.style.colorScheme = savedTheme === 'dark' ? 'dark' : 'light'
       } catch {
@@ -1612,6 +1651,14 @@ export function HomePage() {
   const activeShowcase = WORKSPACE_SHOWCASE_ROLES.find((r) => r.id === showcaseRoleId) ?? WORKSPACE_SHOWCASE_ROLES[0]
   const activeGovernanceRole = BENTO_GOVERNANCE_ROLES[governanceRoleId]
   const activeTelemetry = TELEMETRY_WINDOWS[telemetryWindow]
+  const visibleTestimonials = TESTIMONIALS.slice(testimonialSlide, testimonialSlide + TESTIMONIAL_VISIBLE_COUNT)
+
+  const handleTestimonialDotClick = (dotIndex: number) => {
+    if (dotIndex === testimonialSlide) return
+    setTestimonialDirection(dotIndex > testimonialSlide ? 'next' : 'prev')
+    setHasTestimonialInteracted(true)
+    setTestimonialSlide(dotIndex)
+  }
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#FAFAFC] text-[#0F172A] selection:bg-indigo-500/15 selection:text-indigo-950">
@@ -1634,13 +1681,13 @@ export function HomePage() {
         >
           <Link
             to="/"
-            aria-label="TeamFlow home"
+            aria-label="RoleSphere home"
             className="inline-flex items-center gap-2 rounded-full text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/30"
           >
             <span className="grid h-7 w-7 place-items-center rounded-full bg-[#0F172A] text-white">
               <Workflow size={14} strokeWidth={2.2} />
             </span>
-            <span className="text-sm font-semibold tracking-tight">TeamFlow</span>
+            <span className="text-sm font-semibold tracking-tight">RoleSphere</span>
           </Link>
 
           <div className="hidden items-center gap-7 md:flex">
@@ -1793,6 +1840,7 @@ export function HomePage() {
                         type="button"
                         role="tab"
                         aria-selected={isSelected}
+                        aria-label={`Preview ${role.label} workspace`}
                         onClick={() => setShowcaseRoleId(role.id)}
                         className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                           isSelected
@@ -1809,14 +1857,14 @@ export function HomePage() {
 
               <div className="grid lg:grid-cols-[228px_1fr]">
                 {/* Permanently Dark Obsidian Architectural Sidebar (#070709) */}
-                <aside className="hidden flex-col justify-between border-r border-white/[0.08] bg-[#070709] p-3.5 text-slate-300 lg:flex">
+                <div className="hidden flex-col justify-between border-r border-white/[0.08] bg-[#070709] p-3.5 text-slate-300 lg:flex">
                   <div>
                     <div className="flex items-center justify-between px-1.5 py-0.5">
                       <div className="flex items-center gap-2">
                         <span className="grid h-7 w-7 place-items-center rounded-lg border border-white/[0.12] bg-white/[0.06] text-indigo-300">
                           <Workflow size={13} strokeWidth={2.2} />
                         </span>
-                        <span className="text-sm font-semibold tracking-tight text-[#F8FAFC]">TeamFlow</span>
+                        <span className="text-sm font-semibold tracking-tight text-[#F8FAFC]">RoleSphere</span>
                       </div>
                       <span className="rounded border border-white/[0.08] bg-[#0A0A0D] px-1.5 py-0.5 font-mono text-[9px] text-[#94A3B8]">
                         ⌘K
@@ -1838,7 +1886,7 @@ export function HomePage() {
                         }
                         return (
                           <div key={section.heading}>
-                            <p className="mb-1 px-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                            <p className="mb-1 px-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                               {section.heading}
                             </p>
                             <ul className="space-y-0.5 text-[11.5px]">
@@ -1872,8 +1920,8 @@ export function HomePage() {
 
                       {/* Active Projects Quick-Jump List */}
                       <div>
-                        <p className="mb-1 flex items-center gap-1 px-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-                          <Star size={9} className="text-amber-400/80" />
+                        <p className="mb-1 flex items-center gap-1 px-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                          <Star size={9} aria-hidden="true" className="text-amber-400/80" />
                           Active Projects
                         </p>
                         <ul className="space-y-0.5 text-[11px] text-[#94A3B8]">
@@ -1900,20 +1948,20 @@ export function HomePage() {
                       </div>
                     </div>
                   </div>
-                </aside>
+                </div>
 
                 {/* Crisp Light Mode Dashboard Preview Content Area */}
                 <div className="bg-[#F8FAFC] text-slate-900">
                   {/* Light Top Mini-Header */}
                   <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200/80 bg-white/95 px-4 py-2.5 sm:px-5">
                     <div className="flex items-center gap-2 text-[11px]">
-                      <span className="text-slate-400">Workspace</span>
-                      <span className="text-slate-300">/</span>
+                      <span className="text-slate-500">Workspace</span>
+                      <span aria-hidden="true" className="text-slate-400">/</span>
                       <span className="font-semibold text-slate-900">Overview</span>
                     </div>
 
                     <div className="hidden items-center gap-2 rounded-lg border border-slate-200/80 bg-slate-100 px-2.5 py-1 text-[10.5px] text-slate-600 sm:flex">
-                      <Search size={11} className="text-slate-400" />
+                      <Search size={11} aria-hidden="true" className="text-slate-500" />
                       <span>Search projects, tasks...</span>
                       <kbd className="rounded border border-slate-200 bg-white px-1 font-mono text-[9px] text-slate-500">
                         ⌘K
@@ -1979,7 +2027,7 @@ export function HomePage() {
                       </div>
 
                       <div className="p-3.5">
-                        <div className="grid grid-cols-4 border-b border-slate-100 pb-2 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                        <div className="grid grid-cols-4 border-b border-slate-100 pb-2 font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                           {SHOWCASE_SPRINT_COLUMNS.map((col) => (
                             <div key={col} className="pl-1.5">
                               {col}
@@ -2056,7 +2104,7 @@ export function HomePage() {
                                           />
                                           <span
                                             className={`truncate font-mono text-[9px] font-medium ${
-                                              reached ? 'text-slate-700' : 'text-slate-400'
+                                              reached ? 'text-slate-700' : 'text-slate-600'
                                             }`}
                                           >
                                             {stage}
@@ -2097,7 +2145,7 @@ export function HomePage() {
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center justify-between gap-2">
                                   <p className="truncate text-[11px] font-semibold text-slate-900">{item.title}</p>
-                                  <span className="shrink-0 font-mono text-[9.5px] text-slate-400">{item.timeOrDue}</span>
+                                  <span className="shrink-0 font-mono text-[9.5px] text-slate-600">{item.timeOrDue}</span>
                                 </div>
                                 <p className="truncate text-[9.5px] text-slate-500">{item.meta}</p>
                               </div>
@@ -2165,7 +2213,7 @@ export function HomePage() {
               <br />
               governed in one place.
             </h2>
-            <p className="text-sm leading-6 text-slate-500 lg:pb-1">
+            <p className="text-sm leading-6 text-slate-600 lg:pb-1">
               Built to centralize workspaces, enforce granular RBAC policies, and connect every teammate with role-aware AI.
             </p>
           </ScrollReveal>
@@ -2180,7 +2228,7 @@ export function HomePage() {
               cardClassName="rounded-3xl border-slate-200/70 bg-[#F7F8FA] p-8 hover:border-slate-300/80 hover:bg-[#F3F4F8] hover:shadow-[0_24px_60px_-20px_rgba(15,23,42,0.08)] md:p-10"
             >
               <div>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">
                   CENTRALIZE
                 </p>
                 <h3 className="mb-6 text-xl font-semibold tracking-tight text-slate-900 md:text-2xl">
@@ -2235,7 +2283,7 @@ export function HomePage() {
                 </Link>
               </div>
 
-              <p className="mt-6 text-sm leading-relaxed text-slate-500">
+              <p className="mt-6 text-sm leading-relaxed text-slate-600">
                 Bring all your projects, tasks, and permissions together in one place. No more hunting around for updates across disconnected tools.
               </p>
             </SpotlightTiltDarkCard>
@@ -2249,7 +2297,7 @@ export function HomePage() {
               cardClassName="rounded-3xl border-slate-200/70 bg-[#F7F8FA] p-8 hover:border-slate-300/80 hover:bg-[#F3F4F8] hover:shadow-[0_24px_60px_-20px_rgba(15,23,42,0.08)] md:p-10"
             >
               <div>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">
                   GOVERNANCE
                 </p>
                 <h3 className="mb-6 text-xl font-semibold tracking-tight text-slate-900 md:text-2xl">
@@ -2308,12 +2356,13 @@ export function HomePage() {
                         type="button"
                         role="tab"
                         aria-selected={selected}
+                        aria-label={`Inspect ${roleOption.shortLabel} role permissions`}
                         onClick={() => setGovernanceRoleId(roleKey)}
                         className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-semibold transition ${
                           selected ? 'bg-[#0F172A] text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'
                         }`}
                       >
-                        <span className={`h-1.5 w-1.5 rounded-full ${roleOption.dotClass}`} />
+                        <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${roleOption.dotClass}`} />
                         {roleOption.shortLabel}
                       </button>
                     )
@@ -2321,7 +2370,7 @@ export function HomePage() {
                 </div>
               </div>
 
-              <p className="mt-6 text-sm leading-relaxed text-slate-500">
+              <p className="mt-6 text-sm leading-relaxed text-slate-600">
                 Configure custom roles and granular access levels so every teammate sees exactly what they need—and nothing they shouldn&apos;t.
               </p>
             </SpotlightTiltDarkCard>
@@ -2335,7 +2384,7 @@ export function HomePage() {
               cardClassName="rounded-3xl border-slate-200/70 bg-[#F7F8FA] p-8 hover:border-slate-300/80 hover:bg-[#F3F4F8] hover:shadow-[0_24px_60px_-20px_rgba(15,23,42,0.08)] md:p-10"
             >
               <div>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">
                   COLLABORATE
                 </p>
                 <h3 className="mb-6 text-xl font-semibold tracking-tight text-slate-900 md:text-2xl">
@@ -2359,12 +2408,12 @@ export function HomePage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <p className="text-xs font-semibold text-slate-900">Aniket Nayka</p>
-                        <span className="text-[10px] text-slate-400">Just now</span>
+                        <span className="text-[10px] text-slate-500">Just now</span>
                       </div>
                       <p className="mt-1.5 text-xs leading-5 text-slate-600">
                         <span className="mr-1 inline-flex items-center gap-1 rounded-md border border-indigo-200/80 bg-indigo-50 px-1.5 py-0.5 font-semibold text-indigo-700">
                           <Sparkles size={10} />
-                          @TeamFlow AI
+                          @RoleSphere AI
                         </span>
                         Summarize sprint blockers for our pod
                       </p>
@@ -2381,7 +2430,7 @@ export function HomePage() {
                 </div>
               </div>
 
-              <p className="mt-6 text-sm leading-relaxed text-slate-500">
+              <p className="mt-6 text-sm leading-relaxed text-slate-600">
                 Discuss tasks in real time and ask your AI assistant for instant summaries—automatically filtered by your workspace role.
               </p>
             </SpotlightTiltDarkCard>
@@ -2395,7 +2444,7 @@ export function HomePage() {
               cardClassName="rounded-3xl border-slate-200/70 bg-[#F7F8FA] p-8 hover:border-slate-300/80 hover:bg-[#F3F4F8] hover:shadow-[0_24px_60px_-20px_rgba(15,23,42,0.08)] md:p-10"
             >
               <div>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-600">
                   CONNECTED
                 </p>
                 <h3 className="mb-6 text-xl font-semibold tracking-tight text-slate-900 md:text-2xl">
@@ -2448,7 +2497,7 @@ export function HomePage() {
                     </div>
                   </div>
 
-                  {/* Center TeamFlow Emblem */}
+                  {/* Center RoleSphere Emblem */}
                   <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#0F172A] text-white shadow-[0_20px_40px_-10px_rgba(15,23,42,0.45)] transition-transform duration-500 group-hover:[transform:translateZ(26px)] motion-reduce:group-hover:transform-none">
                     <Workflow size={26} strokeWidth={2} />
                   </div>
@@ -2486,7 +2535,7 @@ export function HomePage() {
                 </div>
               </div>
 
-              <p className="mt-6 text-sm leading-relaxed text-slate-500">
+              <p className="mt-6 text-sm leading-relaxed text-slate-600">
                 Connect tasks, schedules, workload analytics, and RBAC guardrails into one seamless workspace engine.
               </p>
             </SpotlightTiltDarkCard>
@@ -2512,10 +2561,10 @@ export function HomePage() {
             <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_24px_70px_-24px_rgba(15,23,42,0.12)]">
               <div className="grid lg:grid-cols-[200px_1fr]">
                 {/* Console Sidebar */}
-                <aside className="hidden border-r border-slate-200/80 bg-slate-50/90 p-4 lg:block">
+                <div className="hidden border-r border-slate-200/80 bg-slate-50/90 p-4 lg:block">
                   <div className="flex items-center gap-2 border-b border-slate-200/80 pb-3 text-xs font-semibold text-[#0F172A]">
                     <span className="grid h-5 w-5 place-items-center rounded bg-[#0F172A] text-white">
-                      <Activity size={11} />
+                      <Activity size={11} aria-hidden="true" />
                     </span>
                     Telemetry
                   </div>
@@ -2524,14 +2573,14 @@ export function HomePage() {
                       <li
                         key={item}
                         className={`rounded-lg px-2.5 py-2 font-medium ${
-                          idx === 0 ? 'bg-white text-[#0F172A] shadow-2xs ring-1 ring-slate-200/80' : 'text-slate-500'
+                          idx === 0 ? 'bg-white text-[#0F172A] shadow-2xs ring-1 ring-slate-200/80' : 'text-slate-600'
                         }`}
                       >
                         {item}
                       </li>
                     ))}
                   </ul>
-                </aside>
+                </div>
 
                 {/* Console Body */}
                 <div className="p-4 sm:p-6">
@@ -2546,9 +2595,10 @@ export function HomePage() {
                             type="button"
                             role="tab"
                             aria-selected={active}
+                            aria-label={`Show ${TELEMETRY_WINDOWS[win].label} telemetry`}
                             onClick={() => setTelemetryWindow(win)}
                             className={`rounded-full px-3 py-1 text-[10.5px] font-semibold transition ${
-                              active ? 'bg-white text-[#0F172A] shadow-xs' : 'text-slate-500 hover:text-[#0F172A]'
+                              active ? 'bg-white text-[#0F172A] shadow-xs' : 'text-slate-600 hover:text-[#0F172A]'
                             }`}
                           >
                             {TELEMETRY_WINDOWS[win].label}
@@ -2562,7 +2612,7 @@ export function HomePage() {
                   <div className="mt-4 grid gap-3 sm:grid-cols-3">
                     {activeTelemetry.kpis.map((kpi) => (
                       <div key={kpi.label} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
-                        <p className="text-[11px] font-medium text-slate-500">{kpi.label}</p>
+                        <p className="text-[11px] font-medium text-slate-600">{kpi.label}</p>
                         <div className="mt-2 flex items-baseline justify-between gap-2">
                           <span className="text-2xl font-bold tracking-tight tabular-nums text-[#0F172A]">{kpi.value}</span>
                           <span className="font-mono text-[10.5px] font-semibold text-indigo-600">{kpi.delta}</span>
@@ -2577,7 +2627,7 @@ export function HomePage() {
                     <div ref={telemetryChartRef} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium text-slate-600">Sprint Velocity</span>
-                        <span className="font-mono text-[10px] text-slate-500">
+                        <span className="font-mono text-[10px] text-slate-600">
                           {hoveredBarIdx !== null
                             ? `Sprint ${hoveredBarIdx + 1}: ${activeTelemetry.bars[hoveredBarIdx]} pts`
                             : 'Hover bars to inspect'}
@@ -2611,7 +2661,7 @@ export function HomePage() {
                       <div className="border-b border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs font-semibold text-[#0F172A]">
                         Role Breakdown
                       </div>
-                      <div className="grid grid-cols-[1.4fr_0.6fr_0.7fr_0.6fr] border-b border-slate-100 px-4 py-2 font-mono text-[10px] text-slate-400">
+                      <div className="grid grid-cols-[1.4fr_0.6fr_0.7fr_0.6fr] border-b border-slate-100 px-4 py-2 font-mono text-[10px] text-slate-600">
                         <span>Role</span>
                         <span className="text-right">Users</span>
                         <span className="text-right">Tasks</span>
@@ -2624,7 +2674,7 @@ export function HomePage() {
                             className="grid grid-cols-[1.4fr_0.6fr_0.7fr_0.6fr] items-center px-4 py-2.5 text-xs"
                           >
                             <span className="font-medium text-[#0F172A]">{row.role}</span>
-                            <span className="text-right font-mono tabular-nums text-slate-500">{row.members}</span>
+                            <span className="text-right font-mono tabular-nums text-slate-600">{row.members}</span>
                             <span className="text-right font-mono tabular-nums text-[#0F172A]">{row.completed}</span>
                             <span className="text-right font-mono tabular-nums font-semibold text-indigo-600">{row.blocks}</span>
                           </div>
@@ -2639,73 +2689,98 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Section 5: Light Background + Dark Obsidian Testimonial Cards */}
+      {/* Section 5: Clean Minimalist Light Testimonial Grid */}
       <section
         id="customers"
-        className="relative isolate scroll-mt-20 overflow-hidden border-t border-slate-200/80 bg-[#FAFAFA] px-5 py-24 text-[#0F172A] sm:px-8 lg:px-10"
+        className="relative isolate scroll-mt-20 overflow-hidden border-t border-slate-200/80 bg-[#F4F5F7] px-5 py-24 text-[#0F172A] sm:px-8 lg:px-10"
       >
-        {/* Subtle Ambient Glow on Light Canvas */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_62%_48%_at_50%_52%,rgba(99,102,241,0.06),transparent_72%)]"
-        />
-
         <div className="mx-auto max-w-6xl">
-          <ScrollReveal className="grid items-end gap-6 lg:grid-cols-[1.15fr_0.85fr]">
-            <h2 className="text-3xl leading-[1.12] tracking-[-0.04em] sm:text-4xl lg:text-[2.65rem]">
-              <span className="font-semibold text-[#0F172A]">Teams moving faster</span>
-              <br />
-              <span className="font-medium text-slate-400">with governed AI.</span>
+          <ScrollReveal className="mx-auto max-w-2xl text-center">
+            <h2 className="mb-14 text-3xl font-bold tracking-tight text-[#0F172A] md:text-4xl">
+              Teams moving faster with governed AI.
             </h2>
-            <p className="text-sm leading-6 text-slate-500 lg:pb-1">
-              Engineering leaders rely on TeamFlow to isolate sprint context cleanly while giving every teammate autonomous speed.
-            </p>
           </ScrollReveal>
 
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-            {TESTIMONIALS.map((item, idx) => (
-              <SpotlightTiltDarkCard
-                key={item.author}
-                delayMs={idx * 90}
-                spotlightTheme="light"
-                spotlightRoundedClass="rounded-3xl"
-                cardClassName="rounded-3xl border-slate-200/80 bg-white p-8 shadow-[0_12px_36px_-12px_rgba(15,23,42,0.06)] hover:border-indigo-200/80 hover:shadow-[0_24px_50px_-12px_rgba(79,70,229,0.1)] md:p-10"
+          <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 md:grid-cols-3">
+            {visibleTestimonials.map((item, idx) => (
+              <div
+                key={`testimonial-slot-${idx}`}
+                className="h-full transition-transform duration-300 ease-out hover:-translate-y-1 motion-reduce:hover:translate-y-0"
               >
-                {/* Subtle Top Hairline Accent */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-indigo-400/40 to-transparent"
-                />
-
-                <div className="flex h-full flex-col items-center justify-between text-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:[transform:translateZ(14px)] motion-reduce:group-hover:transform-none">
-                  {/* Top Pod Pill */}
-                  <span className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-slate-100/90 px-3.5 py-1.5 text-xs font-medium text-slate-700">
-                    {item.podKind === 'infra' ? (
-                      <ShieldCheck size={13} className="text-indigo-600" />
-                    ) : (
-                      <Activity size={13} className="text-indigo-600" />
-                    )}
-                    <span>{item.brand}</span>
-                  </span>
-
-                  {/* Centered Quote */}
-                  <p className="my-6 max-w-md text-base leading-relaxed text-slate-700 md:text-[17px]">
-                    {item.quote}
-                  </p>
-
-                  {/* Centered Author Lockup */}
-                  <div className="inline-flex items-center gap-3 pt-1 text-left">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-indigo-200/80 bg-indigo-50 text-xs font-semibold text-indigo-700">
-                      {item.initials}
-                    </span>
+                <SpotlightTiltDarkCard
+                  delayMs={idx * 90}
+                  spotlightTheme="light"
+                  spotlightRoundedClass="rounded-2xl"
+                  cardClassName="min-h-[280px] rounded-2xl border-slate-200/70 bg-white p-8 shadow-[0_8px_30px_rgba(15,23,42,0.04)] hover:border-slate-300/80 hover:shadow-[0_20px_45px_rgba(15,23,42,0.08)]"
+                >
+                  <div
+                    key={`${testimonialSlide}-${item.author}`}
+                    style={hasTestimonialInteracted ? { animationDelay: `${idx * 45}ms` } : undefined}
+                    className={`flex h-full flex-col justify-between transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:[transform:translateZ(12px)] motion-reduce:group-hover:transform-none ${
+                      hasTestimonialInteracted
+                        ? testimonialDirection === 'next'
+                          ? 'teamflow-testimonial-next'
+                          : 'teamflow-testimonial-prev'
+                        : ''
+                    }`}
+                  >
                     <div>
-                      <p className="text-xs font-semibold text-slate-900">{item.author}</p>
-                      <p className="text-[11px] text-slate-500">{item.role}</p>
+                      <span
+                        aria-hidden="true"
+                        className="mb-4 block select-none font-serif text-5xl leading-none text-slate-200/90"
+                      >
+                        &ldquo;
+                      </span>
+                      <p className="mb-8 text-left text-[15px] leading-relaxed text-slate-600">
+                        {item.quote}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-3.5 text-left">
+                      <span
+                        className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border text-xs font-semibold tracking-tight shadow-xs ${item.avatarClass}`}
+                      >
+                        {item.initials}
+                      </span>
+                      <div>
+                        <p className="text-sm font-semibold text-[#0F172A]">{item.author}</p>
+                        <p className="text-xs text-slate-500">{item.role}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </SpotlightTiltDarkCard>
+                </SpotlightTiltDarkCard>
+              </div>
             ))}
+          </div>
+
+          <div
+            className="mt-10 flex items-center justify-center gap-0.5"
+            role="tablist"
+            aria-label="Customer testimonials"
+          >
+            {Array.from({ length: TESTIMONIAL_DOT_COUNT }, (_, dotIdx) => {
+              const isActive = testimonialSlide === dotIdx
+              return (
+                <button
+                  key={dotIdx}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`View testimonial page ${dotIdx + 1}`}
+                  onClick={() => handleTestimonialDotClick(dotIdx)}
+                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 focus-visible:ring-offset-2"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`rounded-full transition-all duration-300 ${
+                      isActive
+                        ? 'h-2.5 w-2.5 bg-[#0F172A]'
+                        : 'h-2 w-2 bg-slate-500/80 hover:bg-slate-600'
+                    }`}
+                  />
+                </button>
+              )
+            })}
           </div>
         </div>
       </section>
@@ -2757,11 +2832,11 @@ export function HomePage() {
           <div className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-12">
             {/* Column 1: Brand */}
             <div className="lg:col-span-4">
-              <Link to="/" aria-label="TeamFlow home" className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
+              <Link to="/" aria-label="RoleSphere home" className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
                 <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#0F172A] text-white">
                   <Workflow size={14} />
                 </span>
-                TeamFlow
+                RoleSphere
               </Link>
               <p className="mt-3 max-w-xs text-xs leading-5 text-slate-600">
                 Role-based workspace governance, real-time sprints, and zero-leakage AI built for modern engineering teams.
@@ -2796,7 +2871,7 @@ export function HomePage() {
           </div>
 
           <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200/80 py-6 text-xs text-slate-500 sm:flex-row">
-            <p>© {currentYear} TeamFlow. All rights reserved.</p>
+            <p>© {currentYear} RoleSphere. All rights reserved.</p>
             <span>AI-Powered RBAC &amp; Project Governance</span>
           </div>
         </div>

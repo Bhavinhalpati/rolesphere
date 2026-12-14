@@ -14,7 +14,7 @@ web
 
 ## Product Purpose
 
-TeamFlow helps a role-based project team plan projects, coordinate tasks, and communicate in one web workspace. Success means each person can find the work and team information relevant to their role and move it forward.
+RoleSphere helps a role-based project team plan projects, coordinate tasks, and communicate in one web workspace. Success means each person can find the work and team information relevant to their role and move it forward.
 
 ## Positioning
 
@@ -22,7 +22,7 @@ Workspace access is scoped by a user's role, permissions, and project membership
 
 ## Operating Context
 
-Members use TeamFlow to manage projects and tasks, discuss work in direct or project chat, review due dates on a calendar, and check workload. Administrators also manage invitations, member roles, and custom permissions. The app is built with React, TypeScript, Vite, Tailwind CSS, and Supabase.
+Members use RoleSphere to manage projects and tasks, discuss work in direct or project chat, review due dates on a calendar, and check workload. Administrators also manage invitations, member roles, and custom permissions. The app is built with React, TypeScript, Vite, Tailwind CSS, and Supabase.
 
 ## Capabilities and Constraints
 
@@ -34,7 +34,7 @@ Members use TeamFlow to manage projects and tasks, discuss work in direct or pro
 
 ## Brand Commitments
 
-Keep the product name TeamFlow. The user requested a complete visual redesign while retaining existing features and workflows.
+Keep the product name RoleSphere. The user requested a complete visual redesign while retaining existing features and workflows.
 
 ## Evidence on Hand
 
