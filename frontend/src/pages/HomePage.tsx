@@ -1002,10 +1002,12 @@ function HeroGlobeCanvas({ reducedMotion }: { reducedMotion: boolean }) {
 
       ctx.clearRect(0, 0, width, height)
 
-      // Responsive 3D globe radius (~320-375px on desktop, scaled smoothly on mobile)
-      const radius = Math.min(370, Math.max(195, Math.min(width * 0.4, height * 0.62)))
-      const centerX = width * 0.5 + m.x * 14
-      const centerY = height * 0.58 + m.y * 10
+      // Scale center 3D globe prominently while keeping clean top (below header) and bottom gaps
+      const edgePadding = width < 640 ? 16 : 20
+      const maxAllowedRadius = Math.max(125, Math.min(width, height) * 0.5 - edgePadding)
+      const radius = Math.min(390, Math.max(125, Math.min(width * 0.44, height * 0.455, maxAllowedRadius)))
+      const centerX = width * 0.5 + m.x * (width < 640 ? 6 : 10)
+      const centerY = height * 0.5 + m.y * (width < 640 ? 4 : 6)
       const fov = 960
 
       // Soft ambient indigo/slate spherical backdrop glow
@@ -1061,9 +1063,12 @@ function HeroGlobeCanvas({ reducedMotion }: { reducedMotion: boolean }) {
         // Normalized depth 0 (far back) -> 1 (front-facing center)
         const depth = Math.max(0, Math.min(1, (dot.zNorm + 1) * 0.5))
         const dotRadius = dot.size * (0.55 + depth * 0.72) * dot.scale
+        // Feather dot opacity gently near the dead center so hero typography reads effortlessly
+        const normDist = Math.min(1, Math.hypot(dot.sx - centerX, dot.sy - centerY) / Math.max(1, radius))
+        const coreFeather = 0.42 + 0.58 * Math.min(1, Math.pow(normDist / 0.65, 1.6))
 
         if (dot.isIndigo) {
-          const alpha = 0.1 + Math.pow(depth, 1.55) * 0.72
+          const alpha = (0.1 + Math.pow(depth, 1.55) * 0.72) * coreFeather
           if (dot.isHub && depth > 0.58) {
             ctx.beginPath()
             ctx.arc(dot.sx, dot.sy, dotRadius * 2.2, 0, Math.PI * 2)
@@ -1075,7 +1080,7 @@ function HeroGlobeCanvas({ reducedMotion }: { reducedMotion: boolean }) {
           ctx.fillStyle = `rgba(79, 70, 229, ${Math.min(0.84, alpha).toFixed(3)})`
           ctx.fill()
         } else {
-          const alpha = 0.05 + Math.pow(depth, 1.45) * 0.44
+          const alpha = (0.05 + Math.pow(depth, 1.45) * 0.44) * coreFeather
           ctx.beginPath()
           ctx.arc(dot.sx, dot.sy, dotRadius, 0, Math.PI * 2)
           ctx.fillStyle = `rgba(15, 23, 42, ${alpha.toFixed(3)})`
@@ -1382,6 +1387,10 @@ function HeroGlobeCanvas({ reducedMotion }: { reducedMotion: boolean }) {
 
     resize()
     window.addEventListener('resize', resize, { passive: true })
+    const parentEl = canvas.parentElement
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' && parentEl ? new ResizeObserver(() => resize()) : null
+    if (resizeObserver && parentEl) resizeObserver.observe(parentEl)
 
     const onPointerMove = (event: globalThis.MouseEvent) => {
       if (!isInView || isDocHidden || reducedMotion) return
@@ -1412,6 +1421,7 @@ function HeroGlobeCanvas({ reducedMotion }: { reducedMotion: boolean }) {
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId)
       observer.disconnect()
+      resizeObserver?.disconnect()
       document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('resize', resize)
       window.removeEventListener('mousemove', onPointerMove)
@@ -1743,23 +1753,26 @@ export function HomePage() {
 
       {/* Section 1: Crisp Light Centered Editorial Hero + 3D Rotating Dotted Globe Canvas */}
       <main>
-      <section className="relative isolate flex min-h-[580px] flex-col items-center justify-center overflow-hidden px-4 py-20 sm:min-h-[650px] sm:px-8 sm:py-28 lg:px-10">
+      <section className="relative isolate flex min-h-[calc(100dvh-4rem)] flex-col items-center justify-center overflow-hidden px-4 py-16 sm:px-8 sm:py-20 lg:px-10">
         <HeroGlobeCanvas reducedMotion={reducedMotion} />
 
-        {/* Soft center white halo behind H1/subtitle for crisp typography contrast over the 3D globe */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle,rgba(255,255,255,0.88)_0%,rgba(255,255,255,0.45)_55%,transparent_100%)]"
-        />
+        <div className="teamflow-hero-stagger relative z-10 mx-auto flex w-full max-w-md flex-col items-center justify-center px-4 text-center will-change-transform sm:max-w-xl lg:max-w-4xl lg:px-0">
+          {/* Seamless borderless radial light focus zone behind foreground headline & description */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-x-6 -inset-y-10 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.88)_0%,rgba(255,255,255,0.45)_52%,transparent_78%)]"
+          />
 
-        <div className="teamflow-hero-stagger relative z-10 mx-auto flex w-full max-w-md flex-col items-center justify-center px-4 pt-14 text-center will-change-transform sm:max-w-xl sm:pt-12 lg:max-w-4xl lg:px-0 lg:pt-0">
-          <h1 className="mx-auto max-w-md bg-gradient-to-b from-[#0F172A] via-[#0F172A] to-slate-600 bg-clip-text text-[1.75rem] font-semibold leading-[1.14] tracking-[-0.04em] text-transparent sm:max-w-xl sm:text-5xl sm:leading-[1.08] lg:max-w-3xl lg:text-[4.15rem] lg:leading-[1.06]">
+          <h1 className="mx-auto max-w-md text-[1.75rem] font-bold leading-[1.14] tracking-tight text-slate-950 [text-shadow:0_2px_18px_rgba(255,255,255,0.95)] sm:max-w-xl sm:text-5xl sm:leading-[1.08] lg:max-w-3xl lg:text-[4.15rem] lg:leading-[1.06]">
             Role-based project management
             <br className="hidden sm:inline" />{' '}
-            built for focused teams.
+            built for{' '}
+            <span className="bg-gradient-to-r from-[#0F172A] via-indigo-700 to-indigo-600 bg-clip-text text-transparent">
+              focused teams.
+            </span>
           </h1>
 
-          <p className="mx-auto mt-3.5 max-w-sm text-[13px] leading-5 text-slate-600 sm:mt-4 sm:max-w-lg sm:text-base sm:leading-7 lg:mt-5 lg:max-w-2xl">
+          <p className="mx-auto mt-3.5 max-w-sm text-[13px] font-medium leading-5 text-slate-700 [text-shadow:0_1px_12px_rgba(255,255,255,0.95)] sm:mt-4 sm:max-w-lg sm:text-base sm:leading-7 lg:mt-5 lg:max-w-2xl">
             Organize projects, assign or claim tasks by role, track calendars and team workload, collaborate in real-time chat, and query a role-scoped AI assistant.
           </p>
 
