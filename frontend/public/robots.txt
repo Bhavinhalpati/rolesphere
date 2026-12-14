@@ -3,7 +3,6 @@ Allow: /
 Allow: /login
 Allow: /register
 Allow: /forgot-password
-
 Disallow: /reset-password
 Disallow: /projects
 Disallow: /tasks
@@ -15,4 +14,4 @@ Disallow: /profile
 Disallow: /users
 Disallow: /roles
 
-Sitemap: https://rolesphere.app/sitemap.xml
+Sitemap: https://rolesphere-jet.vercel.app/sitemap.xml

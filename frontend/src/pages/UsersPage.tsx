@@ -293,6 +293,8 @@ export function UsersPage() {
                             <img
                               src={person.avatar_url}
                               alt={person.full_name}
+                              width={36}
+                              height={36}
                               className="h-9 w-9 shrink-0 rounded-full border border-slate-200 object-cover"
                             />
                           ) : (
@@ -302,7 +304,7 @@ export function UsersPage() {
                           )}
                           <div className="min-w-0">
                             <p className="truncate font-semibold text-slate-900 dark:text-white">{person.full_name}</p>
-                            <p className="text-[11px] text-slate-400">
+                            <p className="text-[11px] text-slate-600 dark:text-slate-400">
                               Joined {new Date(person.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}
                             </p>
                           </div>

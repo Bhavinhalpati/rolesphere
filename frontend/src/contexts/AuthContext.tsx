@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let active = true
     supabase.auth.getSession().then(async ({ data, error }) => {
-      if (error) console.error('Unable to restore session:', error.message)
+      if (error) console.warn('Unable to restore session:', error.message)
       if (!active) return
       setSession(data.session)
       activeProfileUserId.current = data.session?.user.id ?? null
@@ -51,12 +51,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           await loadProfile(data.session.user.id)
         } catch (profileError) {
-          console.error('Unable to load profile:', profileError)
+          console.warn('Unable to load profile:', profileError)
         }
       }
       if (active) setLoading(false)
     }).catch((sessionError: unknown) => {
-      console.error('Unable to restore session:', sessionError)
+      console.warn('Unable to restore session:', sessionError)
       if (active) setLoading(false)
     })
 
@@ -70,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setLoading(true)
         queueMicrotask(() => loadProfile(nextSession.user.id)
-          .catch((error) => console.error('Unable to load profile:', error))
+          .catch((error) => console.warn('Unable to load profile:', error))
           .finally(() => {
             if (activeProfileUserId.current === nextSession.user.id) setLoading(false)
           }))

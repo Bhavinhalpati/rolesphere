@@ -182,6 +182,8 @@ export function ProfilePage() {
                 <img
                   src={avatarUrl}
                   alt={profile?.full_name ?? 'Profile avatar'}
+                  width={80}
+                  height={80}
                   className="h-20 w-20 rounded-2xl border border-slate-200 object-cover shadow-xs dark:border-white/[0.08]"
                 />
               ) : (
@@ -248,7 +250,7 @@ export function ProfilePage() {
           </div>
 
           <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 dark:border-white/[0.08] dark:bg-[#0E0E12]">
-            <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Role &amp; Permissions</p>
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-600 dark:text-slate-400">Role &amp; Permissions</p>
             <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">{roleName}</p>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {enabledPermissionsCount} of {totalPermissionsCount} workspace permissions active

@@ -18,7 +18,7 @@ const LEGACY_AUDIT_STORAGE_KEY = 'rolesphere-security-audit-log'
 export const SECURITY_AUDIT_EVENT_NAME = 'rolesphere-audit-updated'
 const MAX_STORED_AUDIT_EVENTS = 50
 
-let remoteAuditTableUnavailable = false
+let remoteAuditTableUnavailable = import.meta.env.VITE_ENABLE_REMOTE_AUDIT !== 'true'
 
 function isMissingTableError(error: { code?: string; message?: string } | null | undefined) {
   if (!error) return false

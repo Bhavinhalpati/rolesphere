@@ -752,7 +752,7 @@ export function TasksPage() {
                     )
                   })}
                   {lane.length === 0 && (
-                    <p className="rounded-xl border border-dashed border-slate-300 px-3 py-8 text-center text-xs text-slate-400 dark:border-white/[0.08]">
+                    <p className="rounded-xl border border-dashed border-slate-300 px-3 py-8 text-center text-xs text-slate-600 dark:border-white/[0.08] dark:text-slate-400">
                       No tasks in this stage
                     </p>
                   )}

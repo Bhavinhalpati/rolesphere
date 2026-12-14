@@ -4,6 +4,7 @@ import { Button, ErrorBanner, Loading } from './components/ui'
 import { useAuth } from './contexts/useAuth'
 import { hasPermission, normalizeRole } from './lib/permissions'
 import { AppLayout } from './layouts/AppLayout'
+import { DashboardPage, DashboardSkeleton } from './pages/DashboardPage'
 import { HomePage } from './pages/HomePage'
 import type { CustomPermission } from './types'
 
@@ -11,7 +12,6 @@ const LoginPage = lazy(() => import('./pages/AuthPages').then((module) => ({ def
 const RegisterPage = lazy(() => import('./pages/AuthPages').then((module) => ({ default: module.RegisterPage })))
 const ForgotPasswordPage = lazy(() => import('./pages/AuthPages').then((module) => ({ default: module.ForgotPasswordPage })))
 const ResetPasswordPage = lazy(() => import('./pages/AuthPages').then((module) => ({ default: module.ResetPasswordPage })))
-const DashboardPage = lazy(() => import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })))
 const ProjectsPage = lazy(() => import('./pages/ProjectsPage').then((module) => ({ default: module.ProjectsPage })))
 const TasksPage = lazy(() => import('./pages/TasksPage').then((module) => ({ default: module.TasksPage })))
 const CalendarPage = lazy(() => import('./pages/CalendarPage').then((module) => ({ default: module.CalendarPage })))
@@ -22,7 +22,7 @@ const UsersPage = lazy(() => import('./pages/UsersPage').then((module) => ({ def
 const RolesPage = lazy(() => import('./pages/RolesPage').then((module) => ({ default: module.RolesPage })))
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((module) => ({ default: module.ProfilePage })))
 
-const SITE_ORIGIN = 'https://rolesphere.app'
+const SITE_ORIGIN = 'https://rolesphere-jet.vercel.app'
 
 interface RouteSeoEntry {
   title: string
@@ -31,9 +31,9 @@ interface RouteSeoEntry {
 }
 
 const DEFAULT_PUBLIC_SEO: RouteSeoEntry = {
-  title: 'RoleSphere — Role-Based Project Management & AI Workspace',
+  title: 'RoleSphere — AI Role-Based Workspace & RBAC',
   description:
-    'RoleSphere is an AI-powered role-based workspace and RBAC project management platform with live audit trails, sprint telemetry, and zero-leakage AI guardrails.',
+    'Governed AI project workspace with granular role-based access control, sprint telemetry, and live security audit logs.',
   robots: 'index, follow',
 }
 
@@ -142,10 +142,12 @@ function RouteSeo() {
 
   useEffect(() => {
     const isAuthenticatedHome = normalizedPath === '/' && Boolean(user && profile)
-    const seo = isAuthenticatedHome
-      ? AUTHENTICATED_HOME_SEO
-      : (ROUTE_SEO_MAP[normalizedPath] ?? DEFAULT_PUBLIC_SEO)
-    const canonicalUrl = `${SITE_ORIGIN}${normalizedPath === '/' ? '/' : normalizedPath}`
+    const baseSeo = ROUTE_SEO_MAP[normalizedPath] ?? DEFAULT_PUBLIC_SEO
+    const seo: RouteSeoEntry = isAuthenticatedHome
+      ? { ...AUTHENTICATED_HOME_SEO, robots: 'index, follow' }
+      : baseSeo
+    const activeOrigin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : SITE_ORIGIN
+    const canonicalUrl = `${activeOrigin}${normalizedPath === '/' ? '/' : normalizedPath}`
 
     document.title = seo.title
     upsertMetaTag('name', 'description', seo.description)
@@ -171,9 +173,26 @@ function Protected({ children, adminOnly = false, permissions = [] }: { children
   return children
 }
 
+function hasStoredAuthSession() {
+  if (typeof window === 'undefined') return false
+  try {
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i)
+      if (key && /^sb-.*-auth-token$/.test(key) && window.localStorage.getItem(key)) {
+        return true
+      }
+    }
+  } catch {
+    return false
+  }
+  return false
+}
+
 function HomeRoute() {
   const { user, profile, loading } = useAuth()
-  if (loading) return <Loading />
+  if (loading) {
+    return hasStoredAuthSession() ? <AppLayout><DashboardSkeleton /></AppLayout> : <Loading />
+  }
   if (!user) return <HomePage />
   if (!profile) return <Protected><AppLayout><DashboardPage /></AppLayout></Protected>
   return <AppLayout><DashboardPage /></AppLayout>

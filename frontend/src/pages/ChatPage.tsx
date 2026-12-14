@@ -731,7 +731,8 @@ export function ChatPage() {
       {/* Two-pane Slack/Linear Workspace Chat */}
       <div className="flex min-h-0 flex-1 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#0A0A0D]">
         {/* Left Sidebar */}
-        <aside
+        <section
+          aria-label="Conversations"
           className={`min-h-0 flex-col border-slate-200/80 bg-white lg:w-[320px] lg:shrink-0 lg:border-r dark:border-white/[0.08] dark:bg-[#0A0A0D] ${
             selectedId ? 'hidden lg:flex' : 'flex w-full'
           }`}
@@ -788,7 +789,7 @@ export function ChatPage() {
               />
             </div>
           )}
-        </aside>
+        </section>
 
         {/* Main Chat Area */}
         <section className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white dark:bg-[#0A0A0D] ${selectedId ? 'flex' : 'hidden lg:flex'}`}>
@@ -1049,8 +1050,8 @@ export function ChatPage() {
                       </span>
                       {replyingTo.content}
                     </span>
-                    <button aria-label="Cancel reply" onClick={() => setReplyingTo(null)} className="ml-2 rounded p-1 text-slate-400 hover:text-ink">
-                      <X size={14} />
+                    <button aria-label="Cancel reply" onClick={() => setReplyingTo(null)} className="ml-2 rounded p-1 text-slate-600 hover:text-ink dark:text-slate-400">
+                      <X aria-hidden="true" size={14} />
                     </button>
                   </div>
                 )}

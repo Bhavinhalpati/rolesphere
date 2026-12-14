@@ -16,7 +16,7 @@ export function Modal({ title, onClose, children, size = 'max-w-xl' }: { title: 
       <section role="dialog" aria-modal="true" aria-label={title} className={`max-h-[92vh] w-full ${size} overflow-y-auto rounded-2xl border border-slate-200/90 bg-white p-6 shadow-elevated sm:p-8 dark:border-white/[0.08] dark:bg-[#0A0A0D]`}>
         <header className="mb-6 flex items-center justify-between">
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">{title}</h2>
-          <button onClick={onClose} className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/15 dark:hover:bg-white/[0.05] dark:hover:text-white" aria-label="Close"><X size={19} /></button>
+          <button onClick={onClose} className="rounded-xl p-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/15 dark:text-slate-400 dark:hover:bg-white/[0.05] dark:hover:text-white" aria-label="Close"><X aria-hidden="true" size={19} /></button>
         </header>
         {children}
       </section>
@@ -25,7 +25,7 @@ export function Modal({ title, onClose, children, size = 'max-w-xl' }: { title: 
 }
 
 export function Loading({ label = 'Loading your workspace…' }: { label?: string }) {
-  return <div className="flex min-h-[45vh] flex-col items-center justify-center gap-4 text-sm font-medium text-muted"><span className="grid h-14 w-14 place-items-center rounded-2xl border border-brand/10 bg-white"><LoaderCircle className="animate-spin text-brand" size={25} /></span>{label}</div>
+  return <div role="status" aria-live="polite" className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-sm font-medium text-slate-600 dark:text-slate-300"><span className="grid h-14 w-14 place-items-center rounded-2xl border border-brand/10 bg-white dark:bg-[#0A0A0D]"><LoaderCircle aria-hidden="true" className="animate-spin text-brand" size={25} /></span>{label}</div>
 }
 
 export function ErrorBanner({ message }: { message: string }) {
@@ -36,7 +36,7 @@ export function EmptyState({ title, description, action }: { title: string; desc
   return <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 text-center dark:border-white/[0.08] dark:bg-[#0A0A0D]">
     <div className="mb-3 grid h-11 w-11 place-items-center rounded-lg bg-slate-100 text-slate-600 dark:bg-[#0E0E12]"><Inbox size={20} /></div>
     <h3 className="font-semibold tracking-tight text-slate-900 dark:text-white">{title}</h3>
-    <p className="mt-1.5 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">{description}</p>
+    <p className="mt-1.5 max-w-sm text-sm leading-6 text-slate-600 dark:text-slate-400">{description}</p>
     {action && <div className="mt-4">{action}</div>}
   </div>
 }

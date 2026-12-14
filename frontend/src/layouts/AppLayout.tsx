@@ -338,10 +338,11 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
             <button
               type="button"
               onClick={openCommand}
+              aria-label="Open quick search command bar"
               className="mt-4 flex w-full items-center justify-between rounded-xl border border-white/[0.08] bg-[#0A0A0D] px-3 py-2 text-xs text-[#94A3B8] transition hover:border-white/[0.16] hover:text-[#F8FAFC]"
             >
               <span className="flex items-center gap-2 truncate">
-                <Search size={13} className="shrink-0 text-slate-500" />
+                <Search aria-hidden="true" size={13} className="shrink-0 text-slate-400" />
                 <span className="truncate">Quick jump...</span>
               </span>
               <kbd className="rounded border border-white/[0.1] bg-[#050507] px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-slate-400">
@@ -362,7 +363,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
                 ) : (
                   <h2
                     id={`sidebar-section-${label.toLowerCase()}`}
-                    className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500"
+                    className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400"
                   >
                     {label}
                   </h2>
@@ -399,7 +400,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
                             size={compactDesktop ? 17 : 15}
                             strokeWidth={1.9}
                             className={`shrink-0 transition-colors ${
-                              isActive ? 'text-indigo-300' : 'text-slate-500 group-hover:text-slate-200'
+                              isActive ? 'text-indigo-300' : 'text-slate-400 group-hover:text-slate-200'
                             }`}
                           />
                           {!compactDesktop && (
@@ -459,15 +460,15 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
                     <div className="mb-1.5 flex items-center justify-between px-2.5">
                       <h2
                         id="sidebar-section-favorites"
-                        className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500"
+                        className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400"
                       >
-                        <Star size={10} className="text-amber-400/80" />
+                        <Star aria-hidden="true" size={10} className="text-amber-400/80" />
                         Active Projects
                       </h2>
                       <Link
                         to="/projects"
                         onClick={closeMenu}
-                        className="text-[10px] font-medium text-slate-500 transition hover:text-[#F8FAFC]"
+                        className="text-[10px] font-medium text-slate-400 transition hover:text-[#F8FAFC]"
                       >
                         All
                       </Link>
@@ -593,8 +594,8 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
 
               <div className="flex min-w-0 items-center gap-2">
                 <div className="hidden items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 sm:flex">
-                  <span className="font-medium text-slate-500">Workspace</span>
-                  <span className="text-slate-400 dark:text-slate-500">/</span>
+                  <span className="font-medium text-slate-600 dark:text-slate-400">Workspace</span>
+                  <span aria-hidden="true" className="text-slate-500 dark:text-slate-400">/</span>
                   <span className="font-semibold text-slate-900 dark:text-white">{currentRouteTitle}</span>
                 </div>
                 <span className="hidden h-3.5 w-px bg-[#E2E8F0] dark:bg-white/[0.08] md:block" aria-hidden="true" />
@@ -640,6 +641,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
               >
                 <button
                   type="button"
+                  aria-label="Toggle AI Guardrail scope summary"
                   aria-expanded={guardrailPinned || guardrailHovered}
                   aria-haspopup="dialog"
                   onClick={() => setGuardrailPinned((prev) => !prev)}
@@ -672,7 +674,7 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
                         Open AI <ArrowRight size={11} />
                       </Link>
                     </div>
-                    <p className="mt-2 text-[11.5px] leading-4 text-slate-500 dark:text-slate-400">{rolePolicy.scopeSummary}</p>
+                    <p className="mt-2 text-[11.5px] leading-4 text-slate-600 dark:text-slate-400">{rolePolicy.scopeSummary}</p>
                     <ul className="mt-2.5 space-y-1.5 text-[11.5px]">
                       {rolePolicy.allowedData.slice(0, 2).map((item) => (
                         <li key={item} className="flex items-start gap-1.5 text-slate-700 dark:text-slate-300">

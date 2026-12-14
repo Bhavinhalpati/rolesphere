@@ -667,7 +667,7 @@ export function RolesPage() {
                     Full Access
                   </span>
                 </div>
-                <p className="mt-0.5 text-[11px] font-medium text-slate-400">System role · Reserved</p>
+                <p className="mt-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-400">System role · Reserved</p>
               </div>
             </div>
             <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-xs font-semibold tabular-nums text-slate-600 dark:border-white/[0.08] dark:bg-[#0E0E12] dark:text-slate-300">
@@ -708,7 +708,7 @@ export function RolesPage() {
                         {info.badge}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[11px] font-medium text-slate-400">
+                    <p className="mt-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-400">
                       Built-in role · {(role.permissions ?? []).length} permissions
                     </p>
                   </div>
@@ -725,7 +725,7 @@ export function RolesPage() {
                       event.stopPropagation()
                       openEditBuiltIn(role)
                     }}
-                    className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-white/[0.06] dark:hover:text-indigo-300"
+                    className="grid h-7 w-7 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-indigo-600 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-indigo-300"
                   >
                     <Pencil size={13} />
                   </button>
@@ -763,7 +763,7 @@ export function RolesPage() {
                         Custom
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[11px] font-medium text-slate-400">{(role.permissions ?? []).length} permissions</p>
+                    <p className="mt-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-400">{(role.permissions ?? []).length} permissions</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
@@ -778,7 +778,7 @@ export function RolesPage() {
                       event.stopPropagation()
                       openEdit(role)
                     }}
-                    className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-white/[0.06] dark:hover:text-indigo-300"
+                    className="grid h-7 w-7 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-indigo-600 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-indigo-300"
                   >
                     <Pencil size={13} />
                   </button>
@@ -791,7 +791,7 @@ export function RolesPage() {
                       setError('')
                       setRoleToDelete(role)
                     }}
-                    className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+                    className="grid h-7 w-7 place-items-center rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
                   >
                     <Trash2 size={13} />
                   </button>

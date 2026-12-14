@@ -693,6 +693,7 @@ export function AiAssistantPage() {
           <div ref={scopePopoverRef} className="relative">
             <button
               type="button"
+              aria-label="Inspect active AI Guardrail policy"
               onClick={() => setScopePopoverOpen((prev) => !prev)}
               aria-expanded={scopePopoverOpen}
               aria-haspopup="dialog"
@@ -834,9 +835,9 @@ export function AiAssistantPage() {
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden lg:flex-row">
         {/* Collapsible Left History Sidebar */}
         {historyOpen && (
-          <aside className="flex max-h-44 min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm lg:max-h-none lg:w-[250px] dark:border-white/[0.08] dark:bg-[#0A0A0D]">
+          <section aria-label="Conversation history" className="flex max-h-44 min-h-0 shrink-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm lg:max-h-none lg:w-[250px] dark:border-white/[0.08] dark:bg-[#0A0A0D]">
             <div className="mb-3 flex shrink-0 items-center justify-between px-2 pt-0.5">
-              <h2 className="text-[11px] font-bold uppercase tracking-[.14em] text-slate-400">History</h2>
+              <h2 className="text-[11px] font-bold uppercase tracking-[.14em] text-slate-600 dark:text-slate-400">History</h2>
               <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-slate-600 dark:bg-[#0E0E12] dark:text-slate-300">
                 {conversations.length}
               </span>
@@ -874,11 +875,11 @@ export function AiAssistantPage() {
                 ))}
               </ul>
             ) : (
-              <p className="px-3 py-6 text-xs leading-5 text-slate-500 dark:text-slate-400">
+              <p className="px-3 py-6 text-xs leading-5 text-slate-600 dark:text-slate-400">
                 Your saved AI conversations will appear here.
               </p>
             )}
-          </aside>
+          </section>
         )}
 
         {/* Chat Workspace Panel */}

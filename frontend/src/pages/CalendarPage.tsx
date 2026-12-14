@@ -483,7 +483,7 @@ export function CalendarPage() {
         </section>
 
         {/* Selected Day Side Panel */}
-        <aside className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#0A0A0D]">
+        <section aria-label="Selected day schedule" className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#0A0A0D]">
           <div className="border-b border-slate-200/80 bg-slate-50/80 px-5 py-5 dark:border-white/[0.08] dark:bg-[#0E0E12]">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -561,7 +561,7 @@ export function CalendarPage() {
               </div>
             )}
           </div>
-        </aside>
+        </section>
       </div>
     </div>
   )

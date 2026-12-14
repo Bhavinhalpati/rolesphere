@@ -368,14 +368,12 @@ html:not(.dark) .app-content:not([data-obsidian-canvas="true"]) .status-planning
 
 @keyframes teamflow-hero-blur-enter {
   from {
-    opacity: 0;
-    transform: translateY(24px);
-    filter: blur(8px);
+    opacity: 0.96;
+    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 

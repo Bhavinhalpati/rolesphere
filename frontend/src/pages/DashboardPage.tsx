@@ -10,7 +10,6 @@ import {
   FolderKanban,
   Inbox,
   ListTodo,
-  LoaderCircle,
   LockKeyhole,
   Plus,
   ShieldAlert,
@@ -200,6 +199,47 @@ function mergeAuditEvents(localEvents: SecurityAuditEvent[], remoteEvents: Secur
 function formatTaskDueDate(value: string) {
   const parsed = new Date(value.includes('T') ? value : `${value}T00:00:00`)
   return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
+export function DashboardSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading workspace telemetry" className="space-y-6">
+      {/* Greeting Header Skeleton */}
+      <div className="flex min-h-[56px] flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="space-y-2">
+          <div className="h-7 w-64 animate-pulse rounded-lg bg-slate-200/80 dark:bg-white/[0.08]" />
+          <div className="h-4 w-96 max-w-full animate-pulse rounded bg-slate-200/60 dark:bg-white/[0.06]" />
+        </div>
+        <div className="h-9 w-28 animate-pulse rounded-xl bg-slate-200/80 dark:bg-white/[0.08]" />
+      </div>
+
+      {/* 6-Column KPI Telemetry Strip Skeleton (Reserved Space) */}
+      <div className="grid grid-cols-2 divide-y divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/90 bg-white dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-[#0A0A0D] sm:grid-cols-3 sm:divide-x xl:grid-cols-6 xl:divide-y-0">
+        {Array.from({ length: 6 }, (_, idx) => (
+          <div key={idx} className="flex min-h-[116px] flex-col justify-between p-4">
+            <div className="h-3.5 w-20 animate-pulse rounded bg-slate-200/70 dark:bg-white/[0.08]" />
+            <div className="h-7 w-12 animate-pulse rounded bg-slate-200/80 dark:bg-white/[0.1]" />
+            <div className="h-3 w-full animate-pulse rounded bg-slate-200/60 dark:bg-white/[0.06]" />
+          </div>
+        ))}
+      </div>
+
+      {/* Project & Sprint Timeline Skeleton */}
+      <div className="min-h-[260px] rounded-xl border border-slate-200/90 bg-white p-5 dark:border-white/[0.08] dark:bg-[#0A0A0D]">
+        <div className="h-5 w-48 animate-pulse rounded bg-slate-200/80 dark:bg-white/[0.08]" />
+        <div className="mt-6 space-y-4">
+          <div className="h-14 w-full animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.04]" />
+          <div className="h-14 w-full animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.04]" />
+        </div>
+      </div>
+
+      {/* Bottom Split Activity & Guardrails Skeleton */}
+      <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
+        <div className="min-h-[300px] rounded-xl border border-slate-200/90 bg-white p-5 dark:border-white/[0.08] dark:bg-[#0A0A0D]" />
+        <div className="min-h-[300px] rounded-xl border border-slate-200/90 bg-white p-5 dark:border-white/[0.08] dark:bg-[#0A0A0D]" />
+      </div>
+    </div>
+  )
 }
 
 export function DashboardPage() {
@@ -439,14 +479,7 @@ export function DashboardPage() {
   }, [insightsWindow, nowMs, currentTasks, auditEvents, users, profile, normalizedRole, customRoles.length])
 
   if (loading) {
-    return (
-      <div className="flex min-h-[55vh] flex-col items-center justify-center gap-4 text-sm font-medium text-slate-500 dark:text-slate-400">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl border border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0A0A0D]">
-          <LoaderCircle className="animate-spin text-indigo-400" size={22} />
-        </span>
-        <span>Loading obsidian telemetry…</span>
-      </div>
-    )
+    return <DashboardSkeleton />
   }
 
   const greeting =
@@ -738,11 +771,11 @@ export function DashboardPage() {
               <h2 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-white">
                 Project &amp; Sprint Timeline
               </h2>
-              <span className="rounded-full border border-slate-200/90 dark:border-white/[0.08] bg-[#F1F5F9] dark:bg-[#050507] px-2 py-0.5 font-mono text-[10px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="rounded-full border border-slate-200/90 dark:border-white/[0.08] bg-[#F1F5F9] dark:bg-[#050507] px-2 py-0.5 font-mono text-[10px] font-medium text-slate-600 dark:text-slate-400">
                 {timelineProjects.length} active {timelineProjects.length === 1 ? 'track' : 'tracks'}
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
               {normalizedRole === 'developer'
                 ? 'Horizontal delivery tracks mapped to your assigned sprint tasks. Click a track to open workspace details.'
                 : 'Horizontal sprint delivery tracks with milestone checkpoints. Click any track to inspect project tasks.'}
@@ -1128,10 +1161,10 @@ export function DashboardPage() {
       >
         <div className="grid lg:grid-cols-[215px_1fr]">
           {/* Left Mini-Sidebar Tabs */}
-          <aside className="border-b border-slate-200/90 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#070709] p-4 lg:border-b-0 lg:border-r">
+          <div className="border-b border-slate-200/90 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#070709] p-4 lg:border-b-0 lg:border-r">
             <div className="flex items-center gap-2 border-b border-slate-200/80 dark:border-white/[0.06] pb-3 text-xs font-semibold text-slate-900 dark:text-white">
               <span className="grid h-6 w-6 place-items-center rounded-lg border border-indigo-400/30 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
-                <Activity size={12} />
+                <Activity aria-hidden="true" size={12} />
               </span>
               <span>Telemetry</span>
             </div>
@@ -1153,11 +1186,11 @@ export function DashboardPage() {
                     className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition ${
                       selected
                         ? 'border-slate-200 dark:border-white/[0.12] bg-[#F1F5F9] dark:bg-white/[0.07] text-slate-900 dark:text-white shadow-[0_0_20px_-10px_rgba(99,102,241,0.65)]'
-                        : 'border-transparent text-slate-500 hover:bg-[#F1F5F9] hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.04] dark:hover:text-white'
+                        : 'border-transparent text-slate-600 hover:bg-[#F1F5F9] hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.04] dark:hover:text-white'
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-2">
-                      <TabIcon size={13} className={selected ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-500'} />
+                      <TabIcon aria-hidden="true" size={13} className={selected ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-600 dark:text-slate-400'} />
                       <span className="truncate">{label}</span>
                     </span>
                     {id === 'audit' && insightsData.windowBlockedEvents.length > 0 && (
@@ -1169,7 +1202,7 @@ export function DashboardPage() {
                 )
               })}
             </div>
-          </aside>
+          </div>
 
           {/* Right Insights Panel */}
           <div className="p-4 sm:p-5">
@@ -1201,7 +1234,7 @@ export function DashboardPage() {
                       className={`rounded-full px-3 py-1 text-[10.5px] font-semibold transition ${
                         active
                           ? 'border border-slate-200 dark:border-white/[0.12] bg-[#F1F5F9] dark:bg-white/[0.08] text-slate-900 dark:text-white'
-                          : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                       }`}
                     >
                       {win.label}
@@ -1214,7 +1247,7 @@ export function DashboardPage() {
             {/* 3 Real-Time KPI Cards */}
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#070709] p-3.5">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Active Roles</p>
+                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Active Roles</p>
                 <div className="mt-1.5 flex items-baseline justify-between gap-2">
                   <span className="text-2xl font-semibold tracking-tight tabular-nums text-slate-900 dark:text-white">
                     <AnimatedCounter value={insightsData.activeRolesCount} />
@@ -1228,7 +1261,7 @@ export function DashboardPage() {
               </div>
 
               <div className="rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#070709] p-3.5">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tasks Completed</p>
+                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Tasks Completed</p>
                 <div className="mt-1.5 flex items-baseline justify-between gap-2">
                   <span className="text-2xl font-semibold tracking-tight tabular-nums text-slate-900 dark:text-white">
                     <AnimatedCounter value={insightsData.completedInWindow} />
@@ -1240,7 +1273,7 @@ export function DashboardPage() {
               </div>
 
               <div className="rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#070709] p-3.5">
-                <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Guardrail Blocks</p>
+                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400">Guardrail Blocks</p>
                 <div className="mt-1.5 flex items-baseline justify-between gap-2">
                   <span className="text-2xl font-semibold tracking-tight tabular-nums text-slate-900 dark:text-white">
                     <AnimatedCounter value={insightsData.windowBlockedEvents.length} />
@@ -1259,7 +1292,7 @@ export function DashboardPage() {
                 <div className="rounded-xl border border-slate-200/90 dark:border-white/[0.08] bg-slate-50/90 dark:bg-[#070709] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Sprint Velocity</span>
-                    <span className="font-mono text-[10.5px] text-slate-500 dark:text-slate-400">
+                    <span className="font-mono text-[10.5px] text-slate-600 dark:text-slate-400">
                       {hoveredVelocityIdx !== null
                         ? `${insightsData.bars[hoveredVelocityIdx].label} · ${insightsData.bars[hoveredVelocityIdx].totalCount} ${
                             insightsData.bars[hoveredVelocityIdx].totalCount === 1 ? 'task' : 'tasks'
@@ -1302,7 +1335,7 @@ export function DashboardPage() {
                   <div className="border-b border-slate-200/80 dark:border-white/[0.06] px-4 py-3 text-xs font-semibold text-slate-900 dark:text-white">
                     Role Breakdown
                   </div>
-                  <div className="grid grid-cols-[1.5fr_0.6fr_0.6fr_0.6fr] border-b border-slate-200/80 dark:border-white/[0.06] px-4 py-2 font-mono text-[10px] text-slate-500">
+                  <div className="grid grid-cols-[1.5fr_0.6fr_0.6fr_0.6fr] border-b border-slate-200/80 dark:border-white/[0.06] px-4 py-2 font-mono text-[10px] text-slate-600 dark:text-slate-400">
                     <span>Role</span>
                     <span className="text-right">Users</span>
                     <span className="text-right">Tasks</span>
@@ -1315,7 +1348,7 @@ export function DashboardPage() {
                         className="grid grid-cols-[1.5fr_0.6fr_0.6fr_0.6fr] items-center px-4 py-3 text-xs transition hover:bg-[#F1F5F9]/70 dark:hover:bg-white/[0.02]"
                       >
                         <span className="font-medium text-slate-900 dark:text-white">{row.role}</span>
-                        <span className="text-right font-mono tabular-nums text-slate-500 dark:text-slate-400">{row.members}</span>
+                        <span className="text-right font-mono tabular-nums text-slate-600 dark:text-slate-400">{row.members}</span>
                         <span className="text-right font-mono tabular-nums text-slate-900 dark:text-white">{row.tasks}</span>
                         <span
                           className={`text-right font-mono tabular-nums font-semibold ${
