@@ -1068,22 +1068,22 @@ function HeroGlobeCanvas({ reducedMotion }: { reducedMotion: boolean }) {
         const coreFeather = 0.42 + 0.58 * Math.min(1, Math.pow(normDist / 0.65, 1.6))
 
         if (dot.isIndigo) {
-          const alpha = (0.1 + Math.pow(depth, 1.55) * 0.72) * coreFeather
+          const alpha = (0.07 + Math.pow(depth, 1.55) * 0.44) * coreFeather
           if (dot.isHub && depth > 0.58) {
             ctx.beginPath()
             ctx.arc(dot.sx, dot.sy, dotRadius * 2.2, 0, Math.PI * 2)
-            ctx.fillStyle = `rgba(79, 70, 229, ${(alpha * 0.22).toFixed(3)})`
+            ctx.fillStyle = `rgba(99, 102, 241, ${(alpha * 0.2).toFixed(3)})`
             ctx.fill()
           }
           ctx.beginPath()
           ctx.arc(dot.sx, dot.sy, dotRadius, 0, Math.PI * 2)
-          ctx.fillStyle = `rgba(79, 70, 229, ${Math.min(0.84, alpha).toFixed(3)})`
+          ctx.fillStyle = `rgba(99, 102, 241, ${Math.min(0.54, alpha).toFixed(3)})`
           ctx.fill()
         } else {
-          const alpha = (0.05 + Math.pow(depth, 1.45) * 0.44) * coreFeather
+          const alpha = (0.04 + Math.pow(depth, 1.45) * 0.34) * coreFeather
           ctx.beginPath()
           ctx.arc(dot.sx, dot.sy, dotRadius, 0, Math.PI * 2)
-          ctx.fillStyle = `rgba(15, 23, 42, ${alpha.toFixed(3)})`
+          ctx.fillStyle = `rgba(100, 116, 139, ${alpha.toFixed(3)})`
           ctx.fill()
         }
       }
@@ -1174,26 +1174,26 @@ function HeroGlobeCanvas({ reducedMotion }: { reducedMotion: boolean }) {
       const isCompact = width < 640
       const isTablet = width >= 640 && width < 900
       const podRadius = isCompact
-        ? Math.min(34, Math.max(24, width * 0.075))
+        ? Math.min(28, Math.max(22, width * 0.068))
         : isTablet
-          ? Math.min(50, Math.max(38, width * 0.06))
+          ? Math.min(46, Math.max(36, width * 0.056))
           : Math.min(72, Math.max(54, width * 0.05))
       const horizontalSpan = isCompact
-        ? Math.max(96, width * 0.5 - Math.max(52, podRadius + 24))
+        ? Math.max(92, width * 0.5 - Math.max(46, podRadius + 16))
         : isTablet
-          ? Math.min(width * 0.41, width * 0.5 - podRadius - 26)
+          ? Math.min(width * 0.41, width * 0.5 - podRadius - 24)
           : Math.min(width * 0.39, 540)
       const verticalOffsetTop = isCompact
-        ? podRadius + 22
+        ? Math.max(podRadius + 18, height * 0.14)
         : isTablet
-          ? Math.max(podRadius + 30, height * 0.14)
+          ? Math.max(podRadius + 28, height * 0.14)
           : Math.max(podRadius + 46, height * 0.21)
       const verticalOffsetBottom = isCompact
-        ? height - podRadius - 34
+        ? Math.min(height - podRadius - 30, height * 0.85)
         : isTablet
-          ? Math.min(height - podRadius - 38, height * 0.86)
+          ? Math.min(height - podRadius - 36, height * 0.86)
           : Math.min(height - podRadius - 42, height * 0.79)
-      const archCurveOffset = isCompact ? 18 : isTablet ? 32 : 48
+      const archCurveOffset = isCompact ? 14 : isTablet ? 30 : 48
       const podDotScale = Math.min(1, Math.max(0.55, podRadius / 56))
 
       for (const pod of cornerPods) {
@@ -1304,11 +1304,11 @@ function HeroGlobeCanvas({ reducedMotion }: { reducedMotion: boolean }) {
           ctx.beginPath()
           ctx.arc(dot.sx, dot.sy, rDot, 0, Math.PI * 2)
           if (dot.isIndigo) {
-            const alpha = 0.14 + Math.pow(depth, 1.45) * 0.68
-            ctx.fillStyle = `rgba(79, 70, 229, ${Math.min(0.8, alpha).toFixed(3)})`
+            const alpha = 0.09 + Math.pow(depth, 1.45) * 0.46
+            ctx.fillStyle = `rgba(99, 102, 241, ${Math.min(0.55, alpha).toFixed(3)})`
           } else {
-            const alpha = 0.08 + Math.pow(depth, 1.4) * 0.42
-            ctx.fillStyle = `rgba(15, 23, 42, ${alpha.toFixed(3)})`
+            const alpha = 0.06 + Math.pow(depth, 1.4) * 0.34
+            ctx.fillStyle = `rgba(100, 116, 139, ${alpha.toFixed(3)})`
           }
           ctx.fill()
         }
@@ -1316,10 +1316,10 @@ function HeroGlobeCanvas({ reducedMotion }: { reducedMotion: boolean }) {
         // Minimal floating pill badge directly beneath corner mini-globe
         ctx.font = isCompact ? '600 9px "Segoe UI", system-ui, sans-serif' : '600 10.5px "Segoe UI", system-ui, sans-serif'
         const textWidth = ctx.measureText(pod.label).width
-        const pillW = textWidth + (isCompact ? 18 : 24)
-        const pillH = isCompact ? 17 : 20
+        const pillW = textWidth + (isCompact ? 15 : 24)
+        const pillH = isCompact ? 16 : 20
         const pillX = Math.min(Math.max(8, podX - pillW * 0.5), Math.max(8, width - pillW - 8))
-        const pillY = podY + podRadius + (isCompact ? 7 : 10)
+        const pillY = podY + podRadius + (isCompact ? 6 : 10)
         const pillR = pillH * 0.5
 
         ctx.beginPath()
@@ -1753,17 +1753,17 @@ export function HomePage() {
 
       {/* Section 1: Crisp Light Centered Editorial Hero + 3D Rotating Dotted Globe Canvas */}
       <main>
-      <section className="relative isolate flex min-h-[calc(100dvh-4rem)] flex-col items-center justify-center overflow-hidden px-4 py-16 sm:px-8 sm:py-20 lg:px-10">
+      <section className="relative isolate flex min-h-[600px] flex-col items-center justify-center overflow-hidden px-4 py-10 sm:min-h-[680px] sm:px-8 sm:py-14 lg:min-h-[calc(100dvh-4rem)] lg:px-10 lg:py-0">
         <HeroGlobeCanvas reducedMotion={reducedMotion} />
 
-        <div className="teamflow-hero-stagger relative z-10 mx-auto flex w-full max-w-md flex-col items-center justify-center px-4 text-center will-change-transform sm:max-w-xl lg:max-w-4xl lg:px-0">
+        <div className="teamflow-hero-stagger relative z-10 mx-auto flex w-full max-w-[330px] flex-col items-center justify-center px-6 text-center will-change-transform sm:max-w-lg sm:px-8 lg:max-w-4xl lg:px-0">
           {/* Seamless borderless radial light focus zone behind foreground headline & description */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -inset-x-6 -inset-y-10 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(255,255,255,0.88)_0%,rgba(255,255,255,0.45)_52%,transparent_78%)]"
           />
 
-          <h1 className="mx-auto max-w-md text-[1.75rem] font-bold leading-[1.14] tracking-tight text-slate-950 [text-shadow:0_2px_18px_rgba(255,255,255,0.95)] sm:max-w-xl sm:text-5xl sm:leading-[1.08] lg:max-w-3xl lg:text-[4.15rem] lg:leading-[1.06]">
+          <h1 className="mx-auto max-w-[310px] text-[26px] font-bold leading-[1.18] tracking-tight text-slate-950 [text-shadow:0_2px_18px_rgba(255,255,255,0.95)] sm:max-w-lg sm:text-4xl sm:leading-[1.12] lg:max-w-3xl lg:text-[4.15rem] lg:leading-[1.06]">
             Role-based project management
             <br className="hidden sm:inline" />{' '}
             built for{' '}
@@ -1772,20 +1772,20 @@ export function HomePage() {
             </span>
           </h1>
 
-          <p className="mx-auto mt-3.5 max-w-sm text-[13px] font-medium leading-5 text-slate-700 [text-shadow:0_1px_12px_rgba(255,255,255,0.95)] sm:mt-4 sm:max-w-lg sm:text-base sm:leading-7 lg:mt-5 lg:max-w-2xl">
+          <p className="mx-auto mt-3 max-w-[300px] text-[13px] font-medium leading-[1.55] text-slate-700 [text-shadow:0_1px_12px_rgba(255,255,255,0.95)] sm:mt-4 sm:max-w-lg sm:text-base sm:leading-7 lg:mt-5 lg:max-w-2xl">
             Organize projects, assign or claim tasks by role, track calendars and team workload, collaborate in real-time chat, and query a role-scoped AI assistant.
           </p>
 
-          <div className="mt-6 flex flex-col items-center justify-center gap-2.5 sm:mt-7 sm:flex-row sm:gap-3 lg:mt-8">
+          <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:mt-7 sm:flex-row sm:gap-3 lg:mt-8">
             <Link
               to="/register"
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-5 py-2 text-xs font-semibold text-[#0F172A] shadow-xs backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-5 py-2.5 text-xs font-semibold text-[#0F172A] shadow-xs backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50 sm:text-sm lg:py-2 lg:text-xs"
             >
               Get started
             </Link>
             <a
               href="#workspace-showcase"
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-[#0F172A] px-5 py-2 text-xs font-semibold text-white shadow-lg shadow-slate-900/15 transition duration-200 hover:-translate-y-0.5 hover:bg-slate-800"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-[#0F172A] px-5 py-2.5 text-xs font-semibold text-white shadow-lg shadow-slate-900/15 transition duration-200 hover:-translate-y-0.5 hover:bg-slate-800 sm:text-sm lg:py-2 lg:text-xs"
             >
               Explore live roles
               <ArrowRight size={13} />
