@@ -182,9 +182,9 @@ export function AuditLogsPage() {
   if (loading) return <Loading label="Loading security audit trail…" />
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-5 sm:h-[calc(100dvh-7.5rem)] sm:overflow-hidden">
       {/* Page Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="flex shrink-0 flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/90 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300">
@@ -229,7 +229,7 @@ export function AuditLogsPage() {
       {exportNotice && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200"
+          className="flex shrink-0 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-200"
         >
           <CheckCircle2 aria-hidden="true" size={15} className="shrink-0 text-emerald-600 dark:text-emerald-300" />
           <span>{exportNotice}</span>
@@ -237,7 +237,7 @@ export function AuditLogsPage() {
       )}
 
       {/* Summary KPI Strip */}
-      <section aria-label="Audit metrics summary" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <section aria-label="Audit metrics summary" className="grid shrink-0 grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs dark:border-white/[0.08] dark:bg-[#0A0A0D]">
           <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-400">Total Events</p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900 dark:text-white">{events.length}</p>
@@ -266,7 +266,7 @@ export function AuditLogsPage() {
       </section>
 
       {/* Filter Bar */}
-      <section aria-label="Filter audit logs" className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-white/[0.08] dark:bg-[#0A0A0D]">
+      <section aria-label="Filter audit logs" className="shrink-0 space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-white/[0.08] dark:bg-[#0A0A0D]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
@@ -363,10 +363,21 @@ export function AuditLogsPage() {
         </div>
       </section>
 
-      {/* Audit Records List */}
-      <section aria-label="Security audit entries" className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#0A0A0D]">
-        {filteredEvents.length > 0 ? (
-          <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">
+      {/* Audit Records List (Internal Scroll Section) */}
+      <section
+        aria-label="Security audit entries"
+        className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#0A0A0D]"
+      >
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-100 bg-slate-50/75 px-4 py-2.5 text-xs font-semibold text-slate-600 sm:px-5 dark:border-white/[0.06] dark:bg-[#0E0E12] dark:text-slate-300">
+          <span>
+            Showing <strong className="text-slate-900 dark:text-white">{filteredEvents.length}</strong> of {events.length} events
+          </span>
+          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Scroll ledger</span>
+        </div>
+
+        <div className="min-h-0 max-h-[60dvh] flex-1 overflow-y-auto overscroll-contain sm:max-h-none">
+          {filteredEvents.length > 0 ? (
+            <ul className="divide-y divide-slate-100 dark:divide-white/[0.06]">
             {filteredEvents.map((entry) => {
               const isGuardrail = entry.category === 'guardrail_block'
               const isBlocked = entry.status === 'Blocked'
@@ -442,6 +453,7 @@ export function AuditLogsPage() {
             />
           </div>
         )}
+        </div>
       </section>
     </div>
   )

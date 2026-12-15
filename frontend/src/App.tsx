@@ -278,6 +278,9 @@ function hasStoredAuthSession() {
 function HomeRoute() {
   const { user, profile, loading, signOut } = useAuth()
   const [recoveryError] = useState(() => parseAuthRecoveryUrlError())
+  const [isInviteHash] = useState(
+    () => typeof window !== 'undefined' && /(?:^#|&)type=invite(?:&|$)/i.test(window.location.hash),
+  )
 
   useEffect(() => {
     if (recoveryError.hasError) {
@@ -287,6 +290,10 @@ function HomeRoute() {
 
   if (recoveryError.hasError) {
     return <Navigate to="/forgot-password" state={{ recoveryError: recoveryError.message }} replace />
+  }
+  if (isInviteHash) {
+    const preservedHash = typeof window !== 'undefined' ? window.location.hash : ''
+    return <Navigate to={`/reset-password?invited=1${preservedHash}`} replace />
   }
   if (loading) {
     return hasStoredAuthSession() ? <AppLayout><DashboardSkeleton /></AppLayout> : <Loading />

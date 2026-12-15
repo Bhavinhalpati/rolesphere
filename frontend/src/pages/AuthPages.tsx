@@ -861,8 +861,14 @@ export function ForgotPasswordPage() {
 }
 
 export function ResetPasswordPage() {
+  const location = useLocation()
   const navigate = useNavigate()
   const [urlRecoveryError] = useState(() => parseAuthRecoveryUrlError())
+  const [isInviteActivation] = useState(
+    () =>
+      new URLSearchParams(location.search).get('invited') === '1' ||
+      /(?:^#|&)type=invite(?:&|$)/i.test(location.hash),
+  )
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -905,7 +911,7 @@ export function ResetPasswordPage() {
         setError(getSupabaseErrorMessage(updateError))
         triggerShake()
       } else {
-        navigate('/login')
+        navigate(isInviteActivation ? '/' : '/login')
       }
     } catch (requestError) {
       setError(getSupabaseErrorMessage(requestError))
@@ -918,13 +924,17 @@ export function ResetPasswordPage() {
   return (
     <AuthShell
       shakeCard={shaking}
-      title="Choose a new password"
-      description="Use at least 8 characters for your new password."
+      title={isInviteActivation ? 'Accept invite & set password' : 'Choose a new password'}
+      description={
+        isInviteActivation
+          ? 'Create your RoleSphere password (at least 8 characters) to finish activating your workspace account.'
+          : 'Use at least 8 characters for your new password.'
+      }
     >
       <form onSubmit={submit} onInvalid={triggerShake} className="space-y-4">
         {error && <AuthErrorBanner message={error} />}
         <PasswordField
-          label="New password"
+          label={isInviteActivation ? 'Create password' : 'New password'}
           value={password}
           onChange={setPassword}
           placeholder="At least 8 characters"
@@ -936,10 +946,10 @@ export function ResetPasswordPage() {
           {busy ? (
             <>
               <LoaderCircle size={16} className="relative animate-spin" />
-              <span className="relative">Updating…</span>
+              <span className="relative">{isInviteActivation ? 'Activating account…' : 'Updating…'}</span>
             </>
           ) : (
-            <span className="relative">Update password</span>
+            <span className="relative">{isInviteActivation ? 'Activate account & continue' : 'Update password'}</span>
           )}
         </button>
       </form>

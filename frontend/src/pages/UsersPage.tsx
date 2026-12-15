@@ -229,7 +229,12 @@ export function UsersPage() {
 
     try {
       const { data: inviteResponse, error: fnError } = await supabase.functions.invoke<{ message?: string }>('invite-user', {
-        body: { full_name: invitedName, email: invitedEmail, ...rolePayload },
+        body: {
+          full_name: invitedName,
+          email: invitedEmail,
+          redirectTo: typeof window !== 'undefined' ? `${window.location.origin}/reset-password?invited=1` : undefined,
+          ...rolePayload,
+        },
       })
       if (fnError) {
         const detailedMessage = await extractEdgeFunctionErrorMessage(

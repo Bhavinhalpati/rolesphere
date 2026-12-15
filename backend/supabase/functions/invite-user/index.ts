@@ -49,6 +49,7 @@ Deno.serve(async (request: Request) => {
       role?: string
       initialRole?: string
       custom_role_id?: string | null
+      redirectTo?: string
     }
     try {
       const parsed: unknown = await request.json()
@@ -259,8 +260,16 @@ Deno.serve(async (request: Request) => {
       }
     }
 
+    const requestOrigin = request.headers.get('origin')?.trim() ?? ''
+    const fallbackRedirect = /^https?:\/\/[^\s]+$/i.test(requestOrigin)
+      ? `${requestOrigin.replace(/\/+$/, '')}/reset-password?invited=1`
+      : undefined
+    const explicitRedirect = typeof input.redirectTo === 'string' ? input.redirectTo.trim() : ''
+    const redirectTo = /^https?:\/\/[^\s]+$/i.test(explicitRedirect) ? explicitRedirect : fallbackRedirect
+
     const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
       data: { full_name: fullName },
+      ...(redirectTo ? { redirectTo } : {}),
     })
     if (inviteError) {
       const msg = inviteError.message ?? 'Unable to send invitation.'
