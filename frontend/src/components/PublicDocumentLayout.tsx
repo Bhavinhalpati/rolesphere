@@ -45,7 +45,7 @@ const PUBLIC_FOOTER_COLUMNS: readonly PublicFooterColumn[] = [
   {
     heading: 'Workspace',
     links: [
-      { label: 'Create Account', href: '/register', isRoute: true },
+      { label: 'Invite-Only Access', href: '/register', isRoute: true },
       { label: 'Sign In', href: '/login', isRoute: true },
       { label: 'Reset Password', href: '/forgot-password', isRoute: true },
     ],
@@ -182,16 +182,16 @@ export function PublicHeader() {
 
         <div className="flex items-center gap-2">
           <Link
-            to="/login"
+            to="/register"
             className="hidden rounded-full px-3 py-2 text-xs font-medium text-slate-600 transition hover:text-[#0F172A] sm:inline-flex"
           >
-            Sign in
+            Invite access
           </Link>
           <Link
-            to="/register"
+            to="/login"
             className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#0F172A] px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800"
           >
-            Get started
+            Sign in
           </Link>
           <button
             type="button"

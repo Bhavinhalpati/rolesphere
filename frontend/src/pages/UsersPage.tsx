@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Ban, CheckCircle2, FolderKanban, LoaderCircle, Plus, Search, ShieldAlert, ShieldCheck, Users } from 'lucide-react'
+import { Ban, CheckCircle2, FolderKanban, LoaderCircle, Plus, Search, ShieldAlert, ShieldCheck, UserPlus, Users } from 'lucide-react'
 import { Button, EmptyState, ErrorBanner, Field, inputClass, Loading, Modal } from '../components/ui'
 import { useAuth } from '../contexts/useAuth'
-import { getRoleName, normalizeRole } from '../lib/permissions'
+import { canInviteUsers, getRoleName, normalizeRole } from '../lib/permissions'
 import { logSecurityAuditEvent } from '../lib/securityAudit'
 import { extractEdgeFunctionErrorMessage, supabase } from '../lib/supabase'
-import type { AccountStatus, CustomRole, Profile, Role } from '../types'
+import type { AccountStatus, BuiltInRole, CustomPermission, CustomRole, Profile, Role } from '../types'
 
 type ProjectRow = { id: string; manager_id: string }
 type MembershipRow = { project_id: string; user_id: string }
@@ -62,6 +62,10 @@ export function UsersPage() {
   const { profile } = useAuth()
   const [users, setUsers] = useState<Profile[]>([])
   const [roles, setRoles] = useState<CustomRole[]>([])
+  const [builtInPermissions, setBuiltInPermissions] = useState<Record<BuiltInRole, CustomPermission[]>>({
+    manager: [],
+    developer: [],
+  })
   const [projects, setProjects] = useState<ProjectRow[]>([])
   const [memberships, setMemberships] = useState<MembershipRow[]>([])
   const [query, setQuery] = useState('')
@@ -72,6 +76,7 @@ export function UsersPage() {
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState<string | null>(null)
   const [togglingStatusId, setTogglingStatusId] = useState<string | null>(null)
+  const [togglingInviteId, setTogglingInviteId] = useState<string | null>(null)
   const [suspendTarget, setSuspendTarget] = useState<Profile | null>(null)
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteName, setInviteName] = useState('')
@@ -80,13 +85,17 @@ export function UsersPage() {
   const [inviteError, setInviteError] = useState('')
   const [inviting, setInviting] = useState(false)
 
+  const isAdmin = normalizeRole(profile?.role) === 'admin'
+  const canInvite = canInviteUsers(profile)
+
   const load = async () => {
-    const [userResult, roleResult, projectResult, memberResult] = await Promise.all([
+    const [userResult, roleResult, builtInPermResult, projectResult, memberResult] = await Promise.all([
       supabase
         .from('profiles')
         .select('*, custom_role:custom_roles!profiles_custom_role_id_fkey(id, name, description, permissions)')
         .order('created_at', { ascending: false }),
       supabase.from('custom_roles').select('*').order('name'),
+      supabase.from('built_in_role_permissions').select('role, permissions'),
       supabase.from('projects').select('id, manager_id'),
       supabase.from('project_members').select('project_id, user_id'),
     ])
@@ -95,6 +104,15 @@ export function UsersPage() {
     }
     setUsers((userResult.data ?? []) as Profile[])
     setRoles((roleResult.data ?? []) as CustomRole[])
+    if (!builtInPermResult.error && builtInPermResult.data) {
+      const nextBuiltIn: Record<BuiltInRole, CustomPermission[]> = { manager: [], developer: [] }
+      for (const row of builtInPermResult.data as { role: BuiltInRole; permissions: CustomPermission[] }[]) {
+        if (row.role === 'manager' || row.role === 'developer') {
+          nextBuiltIn[row.role] = row.permissions ?? []
+        }
+      }
+      setBuiltInPermissions(nextBuiltIn)
+    }
     if (!projectResult.error) setProjects((projectResult.data ?? []) as ProjectRow[])
     if (!memberResult.error) setMemberships((memberResult.data ?? []) as MembershipRow[])
     setLoading(false)
@@ -166,6 +184,35 @@ export function UsersPage() {
       })
     }
     setTogglingStatusId(null)
+  }
+
+  const updateInvitePermission = async (person: Profile, nextCanInvite: boolean) => {
+    setTogglingInviteId(person.id)
+    setError('')
+    setNotice('')
+    const { error: permError } = await supabase.from('profiles').update({ can_invite: nextCanInvite }).eq('id', person.id)
+    if (permError) {
+      if (permError.code === '42703' || /column.*can_invite.*does not exist/i.test(permError.message)) {
+        setError('Run the delegated invite SQL migration (20261215020000_invite_only_and_delegated_invites.sql) in Supabase first.')
+      } else {
+        setError(permError.message)
+      }
+    } else {
+      setUsers((current) => current.map((user) => (user.id === person.id ? { ...user, can_invite: nextCanInvite } : user)))
+      setNotice(
+        nextCanInvite
+          ? `Granted member invitation access to ${person.full_name || person.email}.`
+          : `Revoked direct invitation access for ${person.full_name || person.email}.`,
+      )
+      logSecurityAuditEvent({
+        category: 'role_change',
+        actor_name: profile?.full_name?.trim() || profile?.email || 'Workspace Admin',
+        actor_role: getRoleName(profile) || 'Administrator',
+        message: `${nextCanInvite ? 'Granted' : 'Revoked'} delegated invite access for ${person.full_name || person.email}`,
+        status: 'Verified',
+      })
+    }
+    setTogglingInviteId(null)
   }
 
   const invite = async (event: React.FormEvent) => {
@@ -268,6 +315,11 @@ export function UsersPage() {
     [users, roleFilter, statusFilter, query],
   )
 
+  const invitableCustomRoles = useMemo(
+    () => (isAdmin ? roles : roles.filter((role) => !(role.permissions ?? []).includes('users.invite'))),
+    [isAdmin, roles],
+  )
+
   if (loading) return <Loading label="Loading team members…" />
 
   return (
@@ -279,19 +331,24 @@ export function UsersPage() {
             Team members
           </h1>
           <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-            Manage workspace seats, assign roles, and review project membership.
+            {isAdmin
+              ? 'Manage invite-only workspace seats, delegate member invitations, assign roles, and review project membership.'
+              : 'View workspace members and send scoped email invitations as an authorized team inviter.'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setInviteError('')
-            setInviteOpen(true)
-          }}
-          className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#172b43]/25 sm:self-auto dark:bg-white dark:text-[#050507] dark:hover:bg-slate-200"
-        >
-          <Plus size={16} strokeWidth={2.4} /> Invite member
-        </button>
+        {canInvite && (
+          <button
+            type="button"
+            onClick={() => {
+              setInviteError('')
+              setInviteRole('developer')
+              setInviteOpen(true)
+            }}
+            className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#172b43]/25 sm:self-auto dark:bg-white dark:text-[#050507] dark:hover:bg-slate-200"
+          >
+            <Plus size={16} strokeWidth={2.4} /> Invite member
+          </button>
+        )}
       </div>
 
       {error && <ErrorBanner message={error} />}
@@ -393,7 +450,8 @@ export function UsersPage() {
                   <th className="px-4 py-3.5">Role</th>
                   <th className="px-4 py-3.5">Projects</th>
                   <th className="px-4 py-3.5">Status</th>
-                  <th className="px-5 py-3.5 text-right">Role &amp; Access</th>
+                  <th className="px-4 py-3.5">Invite Access</th>
+                  {isAdmin && <th className="px-5 py-3.5 text-right">Role &amp; Access</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/70">
@@ -401,9 +459,18 @@ export function UsersPage() {
                   const assignedProjects = projectCountByUser.get(person.id) ?? 0
                   const isUpdating = saving === person.id
                   const isStatusBusy = togglingStatusId === person.id
+                  const isInviteBusy = togglingInviteId === person.id
                   const isSuspended = (person.status ?? 'active') === 'suspended'
                   const isSelf = person.id === profile?.id
-                  const isLastActiveAdmin = normalizeRole(person.role) === 'admin' && !isSuspended && activeAdminCount <= 1
+                  const personNormalizedRole = normalizeRole(person.role)
+                  const isPersonAdmin = personNormalizedRole === 'admin'
+                  const hasRoleInvite = !isPersonAdmin && (
+                    person.custom_role_id
+                      ? (person.custom_role?.permissions ?? []).includes('users.invite')
+                      : builtInPermissions[personNormalizedRole === 'manager' ? 'manager' : 'developer'].includes('users.invite')
+                  )
+                  const hasDirectInvite = Boolean(person.can_invite)
+                  const isLastActiveAdmin = isPersonAdmin && !isSuspended && activeAdminCount <= 1
                   const disableStatusToggle = isStatusBusy || isSelf || isLastActiveAdmin
                   return (
                     <tr
@@ -458,7 +525,50 @@ export function UsersPage() {
                           </span>
                         )}
                       </td>
-                      <td className="px-5 py-3.5 text-right">
+                      <td className="px-4 py-3.5">
+                        {isPersonAdmin ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200">
+                            Always (Admin)
+                          </span>
+                        ) : hasRoleInvite ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-200">
+                            <UserPlus aria-hidden="true" size={11} />
+                            Via Role
+                          </span>
+                        ) : isAdmin ? (
+                          <button
+                            type="button"
+                            disabled={isInviteBusy || isSuspended}
+                            onClick={() => void updateInvitePermission(person, !hasDirectInvite)}
+                            aria-label={
+                              hasDirectInvite
+                                ? `Revoke invite access for ${person.full_name || person.email}`
+                                : `Grant invite access to ${person.full_name || person.email}`
+                            }
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                              hasDirectInvite
+                                ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200'
+                                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 dark:border-white/[0.1] dark:bg-[#0E0E12] dark:text-slate-300'
+                            }`}
+                          >
+                            {isInviteBusy ? (
+                              <LoaderCircle aria-hidden="true" size={11} className="animate-spin" />
+                            ) : (
+                              <UserPlus aria-hidden="true" size={11} />
+                            )}
+                            {hasDirectInvite ? 'Can invite' : 'Grant invite'}
+                          </button>
+                        ) : hasDirectInvite ? (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-200">
+                            <UserPlus aria-hidden="true" size={11} />
+                            Authorized
+                          </span>
+                        ) : (
+                          <span className="text-xs text-slate-400">No</span>
+                        )}
+                      </td>
+                      {isAdmin && (
+                        <td className="px-5 py-3.5 text-right">
                         <div className="inline-flex items-center justify-end gap-2">
                           {(isUpdating || isStatusBusy) && <LoaderCircle size={14} className="animate-spin text-indigo-600" />}
                           <select
@@ -510,6 +620,7 @@ export function UsersPage() {
                           )}
                         </div>
                       </td>
+                      )}
                     </tr>
                   )
                 })}
@@ -527,7 +638,7 @@ export function UsersPage() {
       <div className="flex items-start gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4 text-xs leading-5 text-indigo-950 dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-indigo-200">
         <ShieldCheck className="mt-0.5 shrink-0 text-indigo-600 dark:text-indigo-300" size={17} />
         <p>
-          Self-service signups start as developers by default. Administrators can invite members with an assigned initial role, switch roles, or suspend accounts immediately via Row-Level Security.
+          RoleSphere uses invite-only workspace provisioning to block unauthorized public signups. Administrators and authorized team inviters onboard members with scoped roles, while role changes, invite delegation, and account suspension remain strictly Administrator-only.
         </p>
       </div>
 
@@ -573,15 +684,20 @@ export function UsersPage() {
                 onChange={(event) => setInviteRole(event.target.value)}
               >
                 <option value="developer">Developer</option>
-                <option value="manager">Project Manager</option>
-                <option value="admin">Administrator</option>
-                {roles.map((role) => (
+                {isAdmin && <option value="manager">Project Manager</option>}
+                {isAdmin && <option value="admin">Administrator</option>}
+                {invitableCustomRoles.map((role) => (
                   <option key={role.id} value={`custom:${role.id}`}>
                     {role.name}
                   </option>
                 ))}
               </select>
             </Field>
+            {!isAdmin && (
+              <p className="rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600 dark:border-white/[0.08] dark:bg-[#0E0E12] dark:text-slate-300">
+                Delegated inviters can onboard teammates as Developer or an eligible custom role. Project Manager and Administrator invitations are reserved for workspace administrators.
+              </p>
+            )}
             <div className="flex justify-end gap-3 pt-2">
               <Button
                 type="button"

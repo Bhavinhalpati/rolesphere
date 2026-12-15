@@ -12,7 +12,6 @@ import {
   Mail,
   ShieldCheck,
   Sparkles,
-  User,
   Workflow,
 } from 'lucide-react'
 import { clearAuthErrorFromLocation, parseAuthRecoveryUrlError } from '../lib/authRecovery'
@@ -555,7 +554,7 @@ function AuthShell({
                         activeTab === 'register' ? 'text-[#0F172A]' : 'text-slate-500 hover:text-[#0F172A]'
                       }`}
                     >
-                      Create account
+                      Invite access
                     </Link>
                   </div>
                 )}
@@ -682,13 +681,13 @@ export function LoginPage() {
         </button>
 
         <p className="pt-1 text-center text-xs text-slate-500">
-          New to RoleSphere?{' '}
+          Need workspace access?{' '}
           <Link
             to="/register"
             state={{ fromAuthTab: 'login' }}
             className="font-semibold text-indigo-600 transition hover:text-indigo-500 hover:underline"
           >
-            Create an account
+            Invite-only workspace
           </Link>
         </p>
       </form>
@@ -698,128 +697,63 @@ export function LoginPage() {
 
 export function RegisterPage() {
   const { user, profile } = useAuth()
-  const navigate = useNavigate()
-  const [fullName, setFullName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
-  const [busy, setBusy] = useState(false)
-  const { shaking, triggerShake } = useAuthErrorShake()
   if (user && profile) return <Navigate to="/" replace />
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault()
-    setError('')
-    setBusy(true)
-    try {
-      const { data, error: authError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: { full_name: fullName } },
-      })
-      if (authError) {
-        setError(getSupabaseErrorMessage(authError))
-        triggerShake()
-      } else if (!data.session) {
-        setMessage('Check your email to confirm your account, then sign in.')
-      } else {
-        navigate('/')
-      }
-    } catch (requestError) {
-      setError(getSupabaseErrorMessage(requestError))
-      triggerShake()
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
     <AuthShell
       activeTab="register"
-      shakeCard={shaking}
-      title="Create your account"
-      description="Provision your identity and join your team's workspace."
+      title="Invite-only workspace"
+      description="Public self-registration is disabled to keep your workspace RBAC-protected."
     >
-      <form onSubmit={submit} onInvalid={triggerShake} className="space-y-4">
-        {error && <AuthErrorBanner message={error} />}
-        {message && (
-          <div
-            role="status"
-            className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs leading-5 text-emerald-700"
-          >
-            {message}
-          </div>
-        )}
-
-        <AuthField label="Full name">
-          <IconInput
-            icon={User}
-            required
-            maxLength={100}
-            autoComplete="name"
-            placeholder="Alex Morgan"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-          />
-        </AuthField>
-
-        <AuthField label="Work email">
-          <IconInput
-            icon={Mail}
-            required
-            type="email"
-            autoComplete="email"
-            placeholder="you@company.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </AuthField>
-
-        <PasswordField
-          label="Password"
-          value={password}
-          onChange={setPassword}
-          placeholder="At least 8 characters"
-          autoComplete="new-password"
-          minLength={8}
-          showStrength
-        />
-
-        <div className="flex items-start gap-2.5 rounded-xl border border-indigo-200/80 bg-indigo-50/80 p-3 text-xs leading-5 text-indigo-950">
-          <ShieldCheck size={15} className="mt-0.5 shrink-0 text-indigo-600" />
-          <span>New accounts are created as developers. An administrator can assign a different role.</span>
+      <div className="space-y-4">
+        <div className="flex items-start gap-2.5 rounded-xl border border-indigo-200/80 bg-indigo-50/80 p-3.5 text-xs leading-5 text-indigo-950">
+          <ShieldCheck size={16} className="mt-0.5 shrink-0 text-indigo-600" />
+          <span>
+            Only a workspace <strong>Administrator</strong> or an authorized team inviter can send new member invitations.
+          </span>
         </div>
 
-        <button type="submit" className={authSubmitButtonClass} disabled={busy || !isSupabaseConfigured}>
+        <ol className="space-y-2.5 rounded-xl border border-slate-200/90 bg-slate-50/75 p-4 text-xs leading-5 text-slate-600">
+          <li className="flex gap-2.5">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white text-[11px] font-bold text-[#0F172A] shadow-2xs ring-1 ring-slate-200">
+              1
+            </span>
+            <span>Ask your Administrator or authorized Team Inviter to invite your work email from Team members.</span>
+          </li>
+          <li className="flex gap-2.5">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white text-[11px] font-bold text-[#0F172A] shadow-2xs ring-1 ring-slate-200">
+              2
+            </span>
+            <span>Open the secure invitation link in your email to activate your account and set your password.</span>
+          </li>
+          <li className="flex gap-2.5">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white text-[11px] font-bold text-[#0F172A] shadow-2xs ring-1 ring-slate-200">
+              3
+            </span>
+            <span>Sign in below to access your assigned projects, tasks, chat, and role-scoped AI assistant.</span>
+          </li>
+        </ol>
+
+        <Link to="/login" state={{ fromAuthTab: 'register' }} className={authSubmitButtonClass}>
           <span
             aria-hidden="true"
             className="teamflow-shimmer-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/20 to-transparent"
           />
-          {busy ? (
-            <>
-              <LoaderCircle size={16} className="relative animate-spin" />
-              <span className="relative">Creating account…</span>
-            </>
-          ) : (
-            <>
-              <span className="relative">Create account</span>
-              <ArrowRight size={16} className="relative transition-transform group-hover:translate-x-0.5" />
-            </>
-          )}
-        </button>
+          <span className="relative">Sign in to your account</span>
+          <ArrowRight size={16} className="relative transition-transform group-hover:translate-x-0.5" />
+        </Link>
 
         <p className="pt-1 text-center text-xs text-slate-500">
-          Already have an account?{' '}
+          Already activated your invitation?{' '}
           <Link
             to="/login"
             state={{ fromAuthTab: 'register' }}
             className="font-semibold text-indigo-600 transition hover:text-indigo-500 hover:underline"
           >
-            Sign in
+            Go to sign in
           </Link>
         </p>
-      </form>
+      </div>
     </AuthShell>
   )
 }

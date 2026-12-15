@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getRoleName, hasPermission } from '../src/lib/permissions'
+import { canInviteUsers, getRoleName, hasPermission } from '../src/lib/permissions'
 import type { Profile } from '../src/types'
 
 function profile(overrides: Partial<Profile> = {}): Profile {
@@ -75,5 +75,30 @@ describe('getRoleName', () => {
 
   it('returns a useful fallback before a custom role has loaded', () => {
     expect(getRoleName(profile({ custom_role_id: 'role-1' }))).toBe('Custom role')
+  })
+})
+
+describe('canInviteUsers', () => {
+  it('allows active administrators unconditionally', () => {
+    expect(canInviteUsers(profile({ role: 'admin', status: 'active' }))).toBe(true)
+  })
+
+  it('blocks suspended users even with admin or delegated flags', () => {
+    expect(canInviteUsers(profile({ role: 'admin', can_invite: true, status: 'suspended' }))).toBe(false)
+    expect(canInviteUsers(profile({ role: 'manager', can_invite: true, status: 'suspended' }))).toBe(false)
+  })
+
+  it('grants invite access when per-user can_invite or users.invite role permission is enabled', () => {
+    expect(canInviteUsers(profile({ role: 'developer', can_invite: false }))).toBe(false)
+    expect(canInviteUsers(profile({ role: 'developer', can_invite: true }))).toBe(true)
+    expect(canInviteUsers(profile({ role: 'manager', role_permissions: ['projects.view', 'users.invite'] }))).toBe(true)
+    expect(
+      canInviteUsers(
+        profile({
+          custom_role_id: 'role-hr',
+          custom_role: { id: 'role-hr', name: 'HR Lead', description: '', permissions: ['users.invite'] },
+        }),
+      ),
+    ).toBe(true)
   })
 })

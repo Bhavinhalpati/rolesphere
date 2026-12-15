@@ -6,6 +6,7 @@ export const customPermissionGroups: { label: string; permissions: { id: CustomP
     permissions: [
       { id: 'projects.view', label: 'View projects the member belongs to' },
       { id: 'team.view', label: 'View project teammates' },
+      { id: 'users.invite', label: 'Invite new workspace members (non-admin roles)' },
     ],
   },
   {
@@ -72,6 +73,13 @@ export function hasPermission(profile: Profile | null | undefined, permission: C
   if (profile.custom_role_id) return profile.custom_role?.permissions?.includes(permission) ?? false
   const permissions = profile.role_permissions ?? builtInPermissions[normalizedRole]
   return permissions?.includes(permission) ?? false
+}
+
+export function canInviteUsers(profile: Profile | null | undefined) {
+  if (!profile || profile.status === 'suspended') return false
+  if (normalizeRole(profile.role) === 'admin') return true
+  if (profile.can_invite) return true
+  return hasPermission(profile, 'users.invite')
 }
 
 export function getRoleName(profile: Profile | null | undefined) {

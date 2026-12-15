@@ -1698,16 +1698,16 @@ export function HomePage() {
 
           <div className="flex items-center gap-2">
             <Link
-              to="/login"
+              to="/register"
               className="hidden rounded-full px-3 py-2 text-xs font-medium text-slate-600 transition hover:text-[#0F172A] sm:inline-flex"
             >
-              Sign in
+              Invite access
             </Link>
             <Link
-              to="/register"
+              to="/login"
               className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#0F172A] px-3.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800"
             >
-              Get started
+              Sign in
             </Link>
             <button
               type="button"
@@ -1778,10 +1778,10 @@ export function HomePage() {
 
           <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:mt-7 sm:flex-row sm:gap-3 lg:mt-8">
             <Link
-              to="/register"
+              to="/login"
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-5 py-2.5 text-xs font-semibold text-[#0F172A] shadow-xs backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50 sm:text-sm lg:py-2 lg:text-xs"
             >
-              Get started
+              Sign in
             </Link>
             <a
               href="#workspace-showcase"
@@ -2269,11 +2269,11 @@ export function HomePage() {
                 </div>
 
                 <Link
-                  to="/register"
+                  to="/login"
                   className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#0F172A] px-4 py-2 text-xs font-semibold text-white shadow-[0_14px_30px_-8px_rgba(15,23,42,0.45)] transition-all duration-300 group-hover:-translate-y-1 group-hover:[transform:translateZ(26px)] hover:bg-slate-800 motion-reduce:group-hover:transform-none"
                 >
                   <Plus size={13} strokeWidth={2.5} />
-                  Sync Workspace
+                  Open Workspace
                 </Link>
               </div>
 
@@ -2807,7 +2807,7 @@ export function HomePage() {
               to="/register"
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2 text-xs font-semibold text-[#0F172A] shadow-xs transition hover:border-slate-300 hover:bg-slate-50"
             >
-              Get started
+              Invite-only access
             </Link>
             <Link
               to="/login"

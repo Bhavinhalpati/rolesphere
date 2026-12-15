@@ -147,6 +147,14 @@ const PERMISSION_MATRIX_GROUPS: { group: string; rows: MatrixRow[] }[] = [
         delete: { kind: 'none' },
       },
       {
+        module: 'Team Invitations',
+        capability: 'Delegate permission to invite new workspace members',
+        view: { kind: 'none' },
+        create: { kind: 'perm', id: 'users.invite', hint: 'Invite' },
+        edit: { kind: 'admin_only' },
+        delete: { kind: 'admin_only' },
+      },
+      {
         module: 'Administration',
         capability: 'Users, roles & security policies',
         view: { kind: 'admin_only' },

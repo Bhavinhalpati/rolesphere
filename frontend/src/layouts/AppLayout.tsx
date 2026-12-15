@@ -44,7 +44,7 @@ import {
   recordOnboardingAction,
   setChecklistDismissed,
 } from '../lib/onboarding'
-import { getRoleName, hasPermission, normalizeRole } from '../lib/permissions'
+import { canInviteUsers, getRoleName, hasPermission, normalizeRole } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import type { ProjectStatus } from '../types'
 
@@ -129,13 +129,14 @@ export function AppLayout({ children }: { children?: ReactNode } = {}) {
     [profile],
   )
   const normalizedRole = normalizeRole(profile?.role)
+  const allowUserInvites = canInviteUsers(profile)
   const adminLinks: SidebarLink[] = useMemo(
     () => [
-      ...(normalizedRole === 'admin' ? [{ to: '/users', label: 'Team members', icon: Users }] : []),
+      ...(allowUserInvites ? [{ to: '/users', label: 'Team members', icon: Users }] : []),
       ...(normalizedRole === 'admin' ? [{ to: '/roles', label: 'Roles & permissions', icon: ShieldCheck }] : []),
       ...(normalizedRole === 'admin' ? [{ to: '/audit-logs', label: 'Audit logs', icon: ShieldAlert }] : []),
     ],
-    [normalizedRole],
+    [allowUserInvites, normalizedRole],
   )
   const navigationSections = useMemo(
     () => [

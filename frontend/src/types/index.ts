@@ -18,6 +18,7 @@ export type CustomPermission =
   | 'comments.delete'
   | 'attachments.upload'
   | 'attachments.delete'
+  | 'users.invite'
 
 export interface CustomRole {
   id: string
@@ -44,6 +45,7 @@ export interface Profile {
   custom_role?: Pick<CustomRole, 'id' | 'name' | 'description' | 'permissions'>
   role_permissions?: CustomPermission[]
   status?: AccountStatus
+  can_invite?: boolean
   avatar_url: string | null
   created_at: string
 }

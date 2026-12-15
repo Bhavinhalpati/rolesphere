@@ -4,7 +4,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Button, ErrorBanner, Loading } from './components/ui'
 import { useAuth } from './contexts/useAuth'
 import { clearAuthErrorFromLocation, parseAuthRecoveryUrlError } from './lib/authRecovery'
-import { hasPermission, normalizeRole } from './lib/permissions'
+import { canInviteUsers, hasPermission, normalizeRole } from './lib/permissions'
 import { AppLayout } from './layouts/AppLayout'
 import { DashboardPage, DashboardSkeleton } from './pages/DashboardPage'
 import { HomePage } from './pages/HomePage'
@@ -57,9 +57,9 @@ const ROUTE_SEO_MAP: Record<string, RouteSeoEntry> = {
     robots: 'index, follow',
   },
   '/register': {
-    title: 'Create Account — RoleSphere',
+    title: 'Invite-Only Workspace Access — RoleSphere',
     description:
-      'Create a RoleSphere account to organize role-based projects, track sprint velocity, and govern AI workspace permissions.',
+      'RoleSphere workspaces are invite-only. Request an invitation email from your workspace administrator or authorized team inviter.',
     robots: 'index, follow',
   },
   '/forgot-password': {
@@ -248,13 +248,14 @@ function SuspendedAccountView({ email, onSignOut }: { email: string; onSignOut: 
   )
 }
 
-function Protected({ children, adminOnly = false, permissions = [] }: { children: React.ReactNode; adminOnly?: boolean; permissions?: CustomPermission[] }) {
+function Protected({ children, adminOnly = false, allowInvite = false, permissions = [] }: { children: React.ReactNode; adminOnly?: boolean; allowInvite?: boolean; permissions?: CustomPermission[] }) {
   const { user, profile, loading, signOut } = useAuth()
   if (loading) return <Loading />
   if (!user) return <Navigate to="/login" replace />
   if (!profile) return <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-4 p-6"><ErrorBanner message="Your account is signed in, but its RoleSphere profile could not be loaded. Confirm the database migration is installed, then contact your administrator." /><Button variant="secondary" onClick={signOut}>Sign out</Button></div>
   if (profile.status === 'suspended') return <SuspendedAccountView email={profile.email} onSignOut={signOut} />
   if (adminOnly && normalizeRole(profile.role) !== 'admin') return <Navigate to="/" replace />
+  if (allowInvite && !canInviteUsers(profile)) return <Navigate to="/" replace />
   if (permissions.some((permission) => !hasPermission(profile, permission))) return <Navigate to="/" replace />
   return children
 }
@@ -321,7 +322,7 @@ function App() {
           <Route path="calendar" element={<Protected permissions={['projects.view']}><CalendarPage /></Protected>} />
           <Route path="workload" element={<Protected permissions={['tasks.manage', 'team.view']}><WorkloadPage /></Protected>} />
           <Route path="profile" element={<ProfilePage />} />
-          <Route path="users" element={<Protected adminOnly><UsersPage /></Protected>} />
+          <Route path="users" element={<Protected allowInvite><UsersPage /></Protected>} />
           <Route path="roles" element={<Protected adminOnly><RolesPage /></Protected>} />
           <Route path="audit-logs" element={<Protected adminOnly><AuditLogsPage /></Protected>} />
         </Route>

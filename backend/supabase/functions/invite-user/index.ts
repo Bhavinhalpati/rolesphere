@@ -108,22 +108,48 @@ Deno.serve(async (request: Request) => {
 
     const { data: caller, error: roleError } = await adminClient
       .from('profiles')
-      .select('*')
+      .select('*, custom_role:custom_roles!profiles_custom_role_id_fkey(id, name, permissions)')
       .eq('id', user.id)
       .maybeSingle()
     if (roleError) {
       console.error('Unable to verify invitation permissions:', roleError)
       return json(
         {
-          error: `Unable to verify administrative access (${roleError.code ?? 'DB_ERROR'}): ${roleError.message}`,
+          error: `Unable to verify invitation access (${roleError.code ?? 'DB_ERROR'}): ${roleError.message}`,
         },
         roleError.code === '42501' ? 403 : 500,
       )
     }
-    const callerRole = String(caller?.role ?? '').trim().toLowerCase()
+    const rawCallerRole = String(caller?.role ?? '').trim().toLowerCase()
+    const isCallerAdmin = rawCallerRole === 'admin' || rawCallerRole === 'administrator'
     const callerStatus = String(caller?.status ?? 'active').trim().toLowerCase()
-    if ((callerRole !== 'admin' && callerRole !== 'administrator') || callerStatus === 'suspended') {
-      return json({ error: 'Only active administrators can invite team members.' }, 403)
+    if (callerStatus === 'suspended') {
+      return json({ error: 'Suspended accounts cannot invite team members.' }, 403)
+    }
+
+    let hasRoleInvitePermission = false
+    if (!isCallerAdmin) {
+      if (caller?.custom_role_id) {
+        const customPermissions = Array.isArray(caller.custom_role?.permissions)
+          ? (caller.custom_role.permissions as string[])
+          : []
+        hasRoleInvitePermission = customPermissions.includes('users.invite')
+      } else {
+        const builtInRole = rawCallerRole === 'manager' ? 'manager' : 'developer'
+        const { data: builtInPermRow, error: builtInPermError } = await adminClient
+          .from('built_in_role_permissions')
+          .select('permissions')
+          .eq('role', builtInRole)
+          .maybeSingle()
+        if (!builtInPermError && Array.isArray(builtInPermRow?.permissions)) {
+          hasRoleInvitePermission = (builtInPermRow.permissions as string[]).includes('users.invite')
+        }
+      }
+    }
+
+    const canCallerInvite = isCallerAdmin || Boolean(caller?.can_invite) || hasRoleInvitePermission
+    if (!canCallerInvite) {
+      return json({ error: 'Only administrators or authorized team inviters can invite new members.' }, 403)
     }
 
     // Check if user is already registered in profiles before hitting GoTrue invite
@@ -152,12 +178,13 @@ Deno.serve(async (request: Request) => {
     // Resolve built-in role or custom role (custom roles are stored with role='developer' + custom_role_id)
     let targetRole: 'developer' | 'manager' | 'admin' = 'developer'
     let targetCustomRoleId: string | null = null
+    let targetCustomRolePermissions: string[] = []
     let assignedLabel = 'Developer'
 
     if (rawCustomRoleId) {
       const { data: customRole, error: customRoleError } = await adminClient
         .from('custom_roles')
-        .select('id, name')
+        .select('id, name, permissions')
         .eq('id', rawCustomRoleId)
         .maybeSingle()
       if (customRoleError || !customRole) {
@@ -165,6 +192,7 @@ Deno.serve(async (request: Request) => {
       }
       targetRole = 'developer'
       targetCustomRoleId = customRole.id
+      targetCustomRolePermissions = Array.isArray(customRole.permissions) ? (customRole.permissions as string[]) : []
       assignedLabel = customRole.name
     } else if (rawRoleInput.toLowerCase().startsWith('custom:')) {
       const customId = rawRoleInput.slice('custom:'.length).trim()
@@ -173,7 +201,7 @@ Deno.serve(async (request: Request) => {
       }
       const { data: customRole, error: customRoleError } = await adminClient
         .from('custom_roles')
-        .select('id, name')
+        .select('id, name, permissions')
         .eq('id', customId)
         .maybeSingle()
       if (customRoleError || !customRole) {
@@ -181,6 +209,7 @@ Deno.serve(async (request: Request) => {
       }
       targetRole = 'developer'
       targetCustomRoleId = customRole.id
+      targetCustomRolePermissions = Array.isArray(customRole.permissions) ? (customRole.permissions as string[]) : []
       assignedLabel = customRole.name
     } else {
       const mappedBuiltIn = BUILT_IN_ROLE_ALIASES[rawRoleInput.toLowerCase()]
@@ -195,7 +224,7 @@ Deno.serve(async (request: Request) => {
       } else {
         const { data: customRoleByName, error: customRoleNameError } = await adminClient
           .from('custom_roles')
-          .select('id, name')
+          .select('id, name, permissions')
           .ilike('name', escapeLikePattern(rawRoleInput))
           .maybeSingle()
         if (customRoleNameError || !customRoleByName) {
@@ -203,7 +232,30 @@ Deno.serve(async (request: Request) => {
         }
         targetRole = 'developer'
         targetCustomRoleId = customRoleByName.id
+        targetCustomRolePermissions = Array.isArray(customRoleByName.permissions)
+          ? (customRoleByName.permissions as string[])
+          : []
         assignedLabel = customRoleByName.name
+      }
+    }
+
+    if (!isCallerAdmin) {
+      if (targetRole === 'admin' || targetRole === 'manager') {
+        return json(
+          {
+            error:
+              'Only administrators can invite members as Administrator or Project Manager. Choose Developer or an eligible custom role.',
+          },
+          403,
+        )
+      }
+      if (targetCustomRolePermissions.includes('users.invite')) {
+        return json(
+          {
+            error: 'Only administrators can invite members into a role with invitation privileges.',
+          },
+          403,
+        )
       }
     }
 
