@@ -31,3 +31,34 @@ export function getSupabaseErrorMessage(error: unknown) {
   }
   return message || 'The Supabase request failed. Please try again.'
 }
+
+export async function extractEdgeFunctionErrorMessage(
+  error: unknown,
+  fallbackMessage = 'The Edge Function request failed. Please try again.',
+): Promise<string> {
+  if (typeof error === 'object' && error !== null && 'context' in error) {
+    const context = (error as { context?: unknown }).context
+    if (context instanceof Response) {
+      const cloned = context.clone()
+      try {
+        const body = (await cloned.json()) as { error?: unknown; message?: unknown }
+        if (typeof body?.error === 'string' && body.error.trim()) return body.error.trim()
+        if (typeof body?.message === 'string' && body.message.trim()) return body.message.trim()
+      } catch {
+        try {
+          const text = (await context.text()).trim()
+          if (text) return text
+        } catch {
+          // Ignore unreadable body and fall back cleanly.
+        }
+      }
+      return `${fallbackMessage} (HTTP ${context.status})`
+    }
+  }
+
+  const rawMessage = getSupabaseErrorMessage(error)
+  if (/non-2xx status code/i.test(rawMessage)) {
+    return fallbackMessage
+  }
+  return rawMessage || fallbackMessage
+}

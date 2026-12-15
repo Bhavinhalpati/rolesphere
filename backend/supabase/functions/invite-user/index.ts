@@ -6,108 +6,265 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
-const ALLOWED_BUILT_IN_ROLES = new Set(['developer', 'manager', 'admin'])
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+const BUILT_IN_ROLE_ALIASES: Record<string, 'developer' | 'manager' | 'admin'> = {
+  developer: 'developer',
+  manager: 'manager',
+  'project manager': 'manager',
+  admin: 'admin',
+  administrator: 'admin',
+}
+
+const json = (body: Record<string, unknown>, status = 200) =>
+  Response.json(body, { status, headers: corsHeaders })
+
+function escapeLikePattern(value: string) {
+  return value.replace(/[%_\\]/g, '\\$&')
+}
 
 Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
-  if (request.method !== 'POST') return Response.json({ error: 'Method not allowed.' }, { status: 405, headers: corsHeaders })
+  if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405)
 
-  const authorization = request.headers.get('Authorization')
-  const token = authorization?.replace(/^Bearer\s+/i, '')
-  if (!token) return Response.json({ error: 'Authentication required.' }, { status: 401, headers: corsHeaders })
-
-  let input: { email?: string; full_name?: string; role?: string; custom_role_id?: string | null }
   try {
-    input = await request.json()
-  } catch {
-    return Response.json({ error: 'A valid JSON body is required.' }, { status: 400, headers: corsHeaders })
-  }
-
-  const email = input.email?.trim().toLowerCase()
-  const fullName = input.full_name?.trim()
-  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return Response.json({ error: 'Enter a valid email address.' }, { status: 400, headers: corsHeaders })
-  }
-  if (!fullName || fullName.length > 100) {
-    return Response.json({ error: 'Full name must be between 1 and 100 characters.' }, { status: 400, headers: corsHeaders })
-  }
-
-  const rawCustomRoleId = typeof input.custom_role_id === 'string' && input.custom_role_id.trim() ? input.custom_role_id.trim() : null
-  const requestedRole = typeof input.role === 'string' && input.role.trim() ? input.role.trim().toLowerCase() : 'developer'
-
-  if (rawCustomRoleId && !UUID_REGEX.test(rawCustomRoleId)) {
-    return Response.json({ error: 'Selected custom role ID is invalid.' }, { status: 400, headers: corsHeaders })
-  }
-  if (!rawCustomRoleId && !ALLOWED_BUILT_IN_ROLES.has(requestedRole)) {
-    return Response.json({ error: 'Selected role must be developer, manager, or admin.' }, { status: 400, headers: corsHeaders })
-  }
-
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')
-  const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
-    console.error('Invite function is missing Supabase environment variables.')
-    return Response.json({ error: 'User invitations are not configured.' }, { status: 500, headers: corsHeaders })
-  }
-
-  const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: `Bearer ${token}` } } })
-  const { data: { user }, error: authError } = await userClient.auth.getUser(token)
-  if (authError || !user) return Response.json({ error: 'Your session is invalid or expired.' }, { status: 401, headers: corsHeaders })
-
-  const adminClient = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } })
-  const { data: caller, error: roleError } = await adminClient.from('profiles').select('*').eq('id', user.id).maybeSingle()
-  if (roleError) {
-    console.error('Unable to verify invitation permissions:', roleError.message)
-    return Response.json({ error: 'Unable to verify administrative access.' }, { status: 500, headers: corsHeaders })
-  }
-  if (caller?.role !== 'admin' || caller?.status === 'suspended') {
-    return Response.json({ error: 'Only active administrators can invite users.' }, { status: 403, headers: corsHeaders })
-  }
-
-  let targetRole: 'developer' | 'manager' | 'admin' = rawCustomRoleId ? 'developer' : (requestedRole as 'developer' | 'manager' | 'admin')
-  let targetCustomRoleId: string | null = null
-  let assignedLabel = targetRole === 'admin' ? 'Administrator' : targetRole === 'manager' ? 'Project Manager' : 'Developer'
-
-  if (rawCustomRoleId) {
-    const { data: customRole, error: customRoleError } = await adminClient
-      .from('custom_roles')
-      .select('id, name')
-      .eq('id', rawCustomRoleId)
-      .maybeSingle()
-    if (customRoleError || !customRole) {
-      return Response.json({ error: 'Selected custom role was not found.' }, { status: 400, headers: corsHeaders })
-    }
-    targetRole = 'developer'
-    targetCustomRoleId = customRole.id
-    assignedLabel = customRole.name
-  }
-
-  const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
-    data: { full_name: fullName },
-  })
-  if (inviteError) return Response.json({ error: inviteError.message }, { status: 400, headers: corsHeaders })
-
-  const invitedUserId = inviteData?.user?.id
-  if (invitedUserId && (targetRole !== 'developer' || targetCustomRoleId !== null)) {
-    const { error: assignError } = await adminClient
-      .from('profiles')
-      .update({ role: targetRole, custom_role_id: targetCustomRoleId })
-      .eq('id', invitedUserId)
-    if (assignError) {
-      console.error('Invited user created, but role assignment failed:', assignError.message)
-      return Response.json(
-        {
-          message: 'Invitation sent as Developer, but the custom initial role could not be applied automatically.',
-          warning: assignError.message,
-        },
-        { status: 200, headers: corsHeaders },
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+    if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+      console.error('invite-user is missing SUPABASE_URL, SUPABASE_ANON_KEY, or SUPABASE_SERVICE_ROLE_KEY.')
+      return json(
+        { error: 'User invitations are not configured on the server. Missing Supabase URL or service role key.' },
+        500,
       )
     }
-  }
 
-  return Response.json(
-    { message: `Invitation sent. The new member will join with the ${assignedLabel} role.` },
-    { status: 200, headers: corsHeaders },
-  )
+    const authorization = request.headers.get('Authorization')
+    const token = authorization?.replace(/^Bearer\s+/i, '')
+    if (!token) return json({ error: 'Authentication required. Please sign in again.' }, 401)
+
+    let input: {
+      email?: string
+      full_name?: string
+      role?: string
+      initialRole?: string
+      custom_role_id?: string | null
+    }
+    try {
+      const parsed: unknown = await request.json()
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        return json({ error: 'A valid JSON object body is required.' }, 400)
+      }
+      input = parsed as typeof input
+    } catch {
+      return json({ error: 'A valid JSON body is required.' }, 400)
+    }
+
+    const email = input.email?.trim().toLowerCase()
+    const fullName = input.full_name?.trim()
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return json({ error: 'Please enter a valid email address.' }, 400)
+    }
+    if (!fullName || fullName.length > 100) {
+      return json({ error: 'Full name must be between 1 and 100 characters.' }, 400)
+    }
+
+    const rawCustomRoleId =
+      typeof input.custom_role_id === 'string' && input.custom_role_id.trim()
+        ? input.custom_role_id.trim()
+        : null
+    const rawRoleInput =
+      typeof input.role === 'string' && input.role.trim()
+        ? input.role.trim()
+        : typeof input.initialRole === 'string' && input.initialRole.trim()
+          ? input.initialRole.trim()
+          : 'developer'
+
+    if (rawCustomRoleId && !UUID_REGEX.test(rawCustomRoleId)) {
+      return json({ error: 'Selected custom role ID is invalid.' }, 400)
+    }
+
+    const userClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+    const {
+      data: { user },
+      error: authError,
+    } = await userClient.auth.getUser()
+    if (authError || !user) {
+      return json({ error: 'Your session is invalid or expired. Please sign in again.' }, 401)
+    }
+
+    const adminClient = createClient(supabaseUrl, serviceRoleKey, {
+      global: {
+        headers: {
+          Authorization: `Bearer ${serviceRoleKey}`,
+          apikey: serviceRoleKey,
+        },
+      },
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+
+    const { data: caller, error: roleError } = await adminClient
+      .from('profiles')
+      .select('*')
+      .eq('id', user.id)
+      .maybeSingle()
+    if (roleError) {
+      console.error('Unable to verify invitation permissions:', roleError)
+      return json(
+        {
+          error: `Unable to verify administrative access (${roleError.code ?? 'DB_ERROR'}): ${roleError.message}`,
+        },
+        roleError.code === '42501' ? 403 : 500,
+      )
+    }
+    const callerRole = String(caller?.role ?? '').trim().toLowerCase()
+    const callerStatus = String(caller?.status ?? 'active').trim().toLowerCase()
+    if ((callerRole !== 'admin' && callerRole !== 'administrator') || callerStatus === 'suspended') {
+      return json({ error: 'Only active administrators can invite team members.' }, 403)
+    }
+
+    // Check if user is already registered in profiles before hitting GoTrue invite
+    const { data: existingProfile, error: existingProfileError } = await adminClient
+      .from('profiles')
+      .select('id, email')
+      .ilike('email', escapeLikePattern(email))
+      .maybeSingle()
+    if (existingProfileError) {
+      console.error('Failed to check existing workspace profile:', existingProfileError.message)
+      return json({ error: 'Unable to verify existing workspace members.' }, 500)
+    }
+    if (existingProfile) {
+      return json({ error: 'A user with this email is already registered in the workspace.' }, 400)
+    }
+
+    // Also check auth.users directly in case an auth account exists without a profile row
+    const { data: existingUsersPage, error: listUsersError } = await adminClient.auth.admin.listUsers({
+      page: 1,
+      perPage: 1000,
+    })
+    if (!listUsersError && existingUsersPage?.users?.some((u) => u.email?.toLowerCase() === email)) {
+      return json({ error: 'A user with this email is already registered in the workspace.' }, 400)
+    }
+
+    // Resolve built-in role or custom role (custom roles are stored with role='developer' + custom_role_id)
+    let targetRole: 'developer' | 'manager' | 'admin' = 'developer'
+    let targetCustomRoleId: string | null = null
+    let assignedLabel = 'Developer'
+
+    if (rawCustomRoleId) {
+      const { data: customRole, error: customRoleError } = await adminClient
+        .from('custom_roles')
+        .select('id, name')
+        .eq('id', rawCustomRoleId)
+        .maybeSingle()
+      if (customRoleError || !customRole) {
+        return json({ error: 'Selected custom role was not found.' }, 400)
+      }
+      targetRole = 'developer'
+      targetCustomRoleId = customRole.id
+      assignedLabel = customRole.name
+    } else if (rawRoleInput.toLowerCase().startsWith('custom:')) {
+      const customId = rawRoleInput.slice('custom:'.length).trim()
+      if (!UUID_REGEX.test(customId)) {
+        return json({ error: 'Selected custom role ID is invalid.' }, 400)
+      }
+      const { data: customRole, error: customRoleError } = await adminClient
+        .from('custom_roles')
+        .select('id, name')
+        .eq('id', customId)
+        .maybeSingle()
+      if (customRoleError || !customRole) {
+        return json({ error: 'Selected custom role was not found.' }, 400)
+      }
+      targetRole = 'developer'
+      targetCustomRoleId = customRole.id
+      assignedLabel = customRole.name
+    } else {
+      const mappedBuiltIn = BUILT_IN_ROLE_ALIASES[rawRoleInput.toLowerCase()]
+      if (mappedBuiltIn) {
+        targetRole = mappedBuiltIn
+        assignedLabel =
+          mappedBuiltIn === 'admin'
+            ? 'Administrator'
+            : mappedBuiltIn === 'manager'
+              ? 'Project Manager'
+              : 'Developer'
+      } else {
+        const { data: customRoleByName, error: customRoleNameError } = await adminClient
+          .from('custom_roles')
+          .select('id, name')
+          .ilike('name', escapeLikePattern(rawRoleInput))
+          .maybeSingle()
+        if (customRoleNameError || !customRoleByName) {
+          return json({ error: `Role "${rawRoleInput}" was not recognized.` }, 400)
+        }
+        targetRole = 'developer'
+        targetCustomRoleId = customRoleByName.id
+        assignedLabel = customRoleByName.name
+      }
+    }
+
+    const { data: inviteData, error: inviteError } = await adminClient.auth.admin.inviteUserByEmail(email, {
+      data: { full_name: fullName },
+    })
+    if (inviteError) {
+      const msg = inviteError.message ?? 'Unable to send invitation.'
+      if (/already\s+(been\s+)?registered|already\s+exists|duplicate/i.test(msg)) {
+        return json({ error: 'A user with this email is already registered in the workspace.' }, 400)
+      }
+      return json({ error: msg }, 400)
+    }
+
+    const invitedUserId = inviteData?.user?.id
+    if (invitedUserId) {
+      let { error: assignError } = await adminClient.from('profiles').upsert(
+        {
+          id: invitedUserId,
+          full_name: fullName,
+          email,
+          role: targetRole,
+          custom_role_id: targetCustomRoleId,
+          status: 'active',
+        },
+        { onConflict: 'id' },
+      )
+
+      if (assignError?.code === '42703') {
+        const fallback = await adminClient.from('profiles').upsert(
+          {
+            id: invitedUserId,
+            full_name: fullName,
+            email,
+            role: targetRole,
+            custom_role_id: targetCustomRoleId,
+          },
+          { onConflict: 'id' },
+        )
+        assignError = fallback.error
+      }
+
+      if (assignError) {
+        console.error('Invited user created, but profile upsert failed:', assignError)
+        return json(
+          {
+            error: `Invitation email sent, but saving profile role failed (${assignError.code ?? 'DB_ERROR'}): ${assignError.message}`,
+          },
+          500,
+        )
+      }
+    }
+
+    return json(
+      { message: `Invitation sent. The new member will join with the ${assignedLabel} role.` },
+      200,
+    )
+  } catch (unhandledError) {
+    console.error('Unhandled invite-user error:', unhandledError)
+    const message =
+      unhandledError instanceof Error ? unhandledError.message : 'An unexpected server error occurred while inviting the user.'
+    return json({ error: message }, 500)
+  }
 })

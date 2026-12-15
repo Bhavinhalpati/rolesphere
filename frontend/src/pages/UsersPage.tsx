@@ -4,7 +4,7 @@ import { Button, EmptyState, ErrorBanner, Field, inputClass, Loading, Modal } fr
 import { useAuth } from '../contexts/useAuth'
 import { getRoleName, normalizeRole } from '../lib/permissions'
 import { logSecurityAuditEvent } from '../lib/securityAudit'
-import { supabase } from '../lib/supabase'
+import { extractEdgeFunctionErrorMessage, supabase } from '../lib/supabase'
 import type { AccountStatus, CustomRole, Profile, Role } from '../types'
 
 type ProjectRow = { id: string; manager_id: string }
@@ -77,6 +77,7 @@ export function UsersPage() {
   const [inviteName, setInviteName] = useState('')
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteRole, setInviteRole] = useState('developer')
+  const [inviteError, setInviteError] = useState('')
   const [inviting, setInviting] = useState(false)
 
   const load = async () => {
@@ -170,7 +171,7 @@ export function UsersPage() {
   const invite = async (event: React.FormEvent) => {
     event.preventDefault()
     setInviting(true)
-    setError('')
+    setInviteError('')
     setNotice('')
     const invitedEmail = inviteEmail.trim()
     const invitedName = inviteName.trim()
@@ -179,26 +180,42 @@ export function UsersPage() {
       : { role: inviteRole }
     const invitedRoleLabel = resolveRoleSelectionLabel(inviteRole)
 
-    const { data: inviteResponse, error: inviteError } = await supabase.functions.invoke<{ message?: string }>('invite-user', {
-      body: { full_name: invitedName, email: invitedEmail, ...rolePayload },
-    })
-    if (inviteError) setError(inviteError.message)
-    else {
-      setInviteOpen(false)
-      setInviteName('')
-      setInviteEmail('')
-      setInviteRole('developer')
-      setNotice(inviteResponse?.message || `Invitation sent for ${invitedRoleLabel} role.`)
-      logSecurityAuditEvent({
-        category: 'role_change',
-        actor_name: profile?.full_name?.trim() || profile?.email || 'Workspace Admin',
-        actor_role: getRoleName(profile) || 'Administrator',
-        message: `Invited ${invitedName} (${invitedEmail}) as ${invitedRoleLabel}`,
-        status: 'Verified',
+    try {
+      const { data: inviteResponse, error: fnError } = await supabase.functions.invoke<{ message?: string }>('invite-user', {
+        body: { full_name: invitedName, email: invitedEmail, ...rolePayload },
       })
-      await load()
+      if (fnError) {
+        const detailedMessage = await extractEdgeFunctionErrorMessage(
+          fnError,
+          'Unable to send workspace invitation. Confirm invite-user is deployed and try again.',
+        )
+        setInviteError(detailedMessage)
+      } else {
+        setInviteOpen(false)
+        setInviteName('')
+        setInviteEmail('')
+        setInviteRole('developer')
+        setInviteError('')
+        setNotice(inviteResponse?.message || `Invitation sent for ${invitedRoleLabel} role.`)
+        logSecurityAuditEvent({
+          category: 'role_change',
+          actor_name: profile?.full_name?.trim() || profile?.email || 'Workspace Admin',
+          actor_role: getRoleName(profile) || 'Administrator',
+          message: `Invited ${invitedName} (${invitedEmail}) as ${invitedRoleLabel}`,
+          status: 'Verified',
+        })
+        await load()
+      }
+    } catch (unexpectedError) {
+      setInviteError(
+        await extractEdgeFunctionErrorMessage(
+          unexpectedError,
+          'Unable to send workspace invitation.',
+        ),
+      )
+    } finally {
+      setInviting(false)
     }
-    setInviting(false)
   }
 
   const projectCountByUser = useMemo(() => {
@@ -267,7 +284,10 @@ export function UsersPage() {
         </div>
         <button
           type="button"
-          onClick={() => setInviteOpen(true)}
+          onClick={() => {
+            setInviteError('')
+            setInviteOpen(true)
+          }}
           className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-800 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#172b43]/25 sm:self-auto dark:bg-white dark:text-[#050507] dark:hover:bg-slate-200"
         >
           <Plus size={16} strokeWidth={2.4} /> Invite member
@@ -512,12 +532,18 @@ export function UsersPage() {
       </div>
 
       {inviteOpen && (
-        <Modal title="Invite a team member" onClose={() => setInviteOpen(false)}>
+        <Modal
+          title="Invite a team member"
+          onClose={() => {
+            setInviteOpen(false)
+            setInviteError('')
+          }}
+        >
           <form className="space-y-4" onSubmit={invite}>
             <p className="text-sm leading-6 text-slate-600 dark:text-slate-400">
               Send a secure email invitation and choose the teammate&rsquo;s starting RoleSphere workspace role.
             </p>
-            {error && <ErrorBanner message={error} />}
+            {inviteError && <ErrorBanner message={inviteError} />}
             <Field label="Full name">
               <input
                 required
@@ -557,7 +583,14 @@ export function UsersPage() {
               </select>
             </Field>
             <div className="flex justify-end gap-3 pt-2">
-              <Button type="button" variant="secondary" onClick={() => setInviteOpen(false)}>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setInviteOpen(false)
+                  setInviteError('')
+                }}
+              >
                 Cancel
               </Button>
               <Button disabled={inviting}>
