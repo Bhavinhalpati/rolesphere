@@ -52,9 +52,11 @@ test.describe('RoleSphere public & auth E2E smoke suite', () => {
   test('handles expired OTP links gracefully on /reset-password and guards private routes', async ({ page }) => {
     await page.goto('/reset-password#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired')
 
-    await expect(page.getByRole('alert').first()).toContainText(
-      'This password reset link has expired or was already used. Please request a new reset link below.',
-    )
+    await expect(
+      page.getByRole('alert').filter({
+        hasText: 'This password reset link has expired or was already used. Please request a new reset link below.',
+      }),
+    ).toBeVisible()
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Reset your password')
     await expect(page).not.toHaveURL(/#error=/)
 
