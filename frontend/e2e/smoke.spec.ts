@@ -7,7 +7,7 @@ test.describe('RoleSphere public & auth E2E smoke suite', () => {
 
     await expect(page).toHaveTitle(/RoleSphere/)
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Role-based project management')
-    await expect(page.getByRole('link', { name: 'Get started' }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible()
     await expect(page.getByRole('link', { name: /Explore live roles/i })).toBeVisible()
 
     // Interactive workspace role preview tabs
